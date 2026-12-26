@@ -1,7 +1,5 @@
 package com.learning.service;
 
-import java.util.Optional;
-
 import org.springframework.stereotype.Service;
 
 import com.learning.entity.Student;
@@ -26,8 +24,12 @@ public class StudentService {
 
 	@Transactional
 	public Student findById(Long id) {
-		Optional<Student> student = studentRepository.findById(id);
-		return student.orElseThrow(() -> new StudentNotFoundException(id));
+		Student student = studentRepository.findById(id)
+				.orElseThrow(() -> new StudentNotFoundException(id));
+		if (student.getSkills() != null) {
+			student.getSkills().size();
+		}
+		return student;
 	}
 
 	@Transactional

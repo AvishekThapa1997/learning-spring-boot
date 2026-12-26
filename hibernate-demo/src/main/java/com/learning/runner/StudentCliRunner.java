@@ -2,12 +2,15 @@ package com.learning.runner;
 
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.util.LinkedHashSet;
 import java.util.Scanner;
+import java.util.Set;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
+import com.learning.entity.Address;
 import com.learning.entity.Student;
 import com.learning.exception.StudentNotFoundException;
 import com.learning.service.StudentService;
@@ -78,7 +81,33 @@ public class StudentCliRunner implements CommandLineRunner {
 			return;
 		}
 
+		out.println("Current Address (leave blank to skip):");
+		out.print("  Enter country: ");
+		String currentCountry = readLine(scanner);
+		if (currentCountry == null) {
+			return;
+		}
+		out.print("  Enter state: ");
+		String currentState = readLine(scanner);
+		if (currentState == null) {
+			return;
+		}
+
+		out.println("Permanent Address (leave blank to skip):");
+		out.print("  Enter country: ");
+		String permanentCountry = readLine(scanner);
+		if (permanentCountry == null) {
+			return;
+		}
+		out.print("  Enter state: ");
+		String permanentState = readLine(scanner);
+		if (permanentState == null) {
+			return;
+		}
+
 		Student student = new Student(name, email, age);
+		student.setCurrentAddress(buildAddress(currentCountry, currentState));
+		student.setPermanentAddress(buildAddress(permanentCountry, permanentState));
 
 		try {
 			studentService.save(student);
@@ -170,7 +199,58 @@ public class StudentCliRunner implements CommandLineRunner {
 			}
 		}
 
-		if (name == null && email == null && age == null) {
+		out.print("Enter isMonitor (1 for yes, 0 for no): ");
+		String isMonitorInput = readLine(scanner);
+		if (isMonitorInput == null) {
+			return;
+		}
+		Boolean isMonitor = null;
+		if (!isMonitorInput.isBlank()) {
+			switch (isMonitorInput) {
+				case "1" -> isMonitor = true;
+				case "0" -> isMonitor = false;
+				default -> {
+					out.println("Invalid value for isMonitor. Please enter 1 or 0.");
+					return;
+				}
+			}
+		}
+
+		out.println("Current Address (leave blank to keep current value):");
+		out.print("  Enter country: ");
+		String currentCountry = readLine(scanner);
+		if (currentCountry == null) {
+			return;
+		}
+		out.print("  Enter state: ");
+		String currentState = readLine(scanner);
+		if (currentState == null) {
+			return;
+		}
+		Address currentAddress = buildAddress(currentCountry, currentState);
+
+		out.println("Permanent Address (leave blank to keep current value):");
+		out.print("  Enter country: ");
+		String permanentCountry = readLine(scanner);
+		if (permanentCountry == null) {
+			return;
+		}
+		out.print("  Enter state: ");
+		String permanentState = readLine(scanner);
+		if (permanentState == null) {
+			return;
+		}
+		Address permanentAddress = buildAddress(permanentCountry, permanentState);
+
+		out.print("Enter skills (comma-separated): ");
+		String skillsInput = readLine(scanner);
+		if (skillsInput == null) {
+			return;
+		}
+		Set<String> skills = parseSkills(skillsInput);
+
+		if (name == null && email == null && age == null && isMonitor == null && currentAddress == null
+				&& permanentAddress == null && skills == null) {
 			out.println("No changes made.");
 			return;
 		}
@@ -186,6 +266,10 @@ public class StudentCliRunner implements CommandLineRunner {
 		if (age != null) {
 			toUpdate.setAge(age);
 		}
+		toUpdate.setIsMonitor(isMonitor);
+		toUpdate.setCurrentAddress(currentAddress);
+		toUpdate.setPermanentAddress(permanentAddress);
+		toUpdate.setSkills(skills);
 
 		try {
 			studentService.update(toUpdate);
@@ -260,22 +344,89 @@ public class StudentCliRunner implements CommandLineRunner {
 		String name = student.getName();
 		String email = student.getEmail();
 		String age = String.valueOf(student.getAge());
+		String isMonitor = String.valueOf(student.getIsMonitor());
+		String currentAddress = formatAddress(student.getCurrentAddress());
+		String permanentAddress = formatAddress(student.getPermanentAddress());
+		String skills = formatSkills(student.getSkills());
 
 		int idWidth = Math.max("ID".length(), id.length());
 		int nameWidth = Math.max("Name".length(), name.length());
 		int emailWidth = Math.max("Email".length(), email.length());
 		int ageWidth = Math.max("Age".length(), age.length());
+		int isMonitorWidth = Math.max("Is Monitor".length(), isMonitor.length());
+		int currentAddressWidth = Math.max("Current Address".length(), currentAddress.length());
+		int permanentAddressWidth = Math.max("Permanent Address".length(), permanentAddress.length());
+		int skillsWidth = Math.max("Skills".length(), skills.length());
 
 		String border = "+" + "-".repeat(idWidth + 2) + "+" + "-".repeat(nameWidth + 2) + "+"
-				+ "-".repeat(emailWidth + 2) + "+" + "-".repeat(ageWidth + 2) + "+";
+				+ "-".repeat(emailWidth + 2) + "+" + "-".repeat(ageWidth + 2) + "+" + "-".repeat(isMonitorWidth + 2)
+				+ "+" + "-".repeat(currentAddressWidth + 2) + "+" + "-".repeat(permanentAddressWidth + 2) + "+"
+				+ "-".repeat(skillsWidth + 2) + "+";
 		String rowFormat = "| %-" + idWidth + "s | %-" + nameWidth + "s | %-" + emailWidth + "s | %-" + ageWidth
-				+ "s |%n";
+				+ "s | %-" + isMonitorWidth + "s | %-" + currentAddressWidth + "s | %-" + permanentAddressWidth
+				+ "s | %-" + skillsWidth + "s |%n";
 
 		out.println(border);
-		out.printf(rowFormat, "ID", "Name", "Email", "Age");
+		out.printf(rowFormat, "ID", "Name", "Email", "Age", "Is Monitor", "Current Address", "Permanent Address",
+				"Skills");
 		out.println(border);
-		out.printf(rowFormat, id, name, email, age);
+		out.printf(rowFormat, id, name, email, age, isMonitor, currentAddress, permanentAddress, skills);
 		out.println(border);
+	}
+
+	private Set<String> parseSkills(String input) {
+		if (input.isBlank()) {
+			return null;
+		}
+		Set<String> skills = new LinkedHashSet<>();
+		for (String part : input.split(",")) {
+			String trimmed = part.trim();
+			if (!trimmed.isEmpty()) {
+				skills.add(trimmed);
+			}
+		}
+		return skills.isEmpty() ? null : skills;
+	}
+
+	private String formatSkills(Set<String> skills) {
+		if (skills == null || skills.isEmpty()) {
+			return "-";
+		}
+		return String.join(", ", skills);
+	}
+
+	private Address buildAddress(String country, String state) {
+		if (country.isBlank() && state.isBlank()) {
+			return null;
+		}
+		Address address = new Address();
+		if (!country.isBlank()) {
+			address.setCountry(country);
+		}
+		if (!state.isBlank()) {
+			address.setState(state);
+		}
+		return address;
+	}
+
+	private String formatAddress(Address address) {
+		if (address == null) {
+			return "-";
+		}
+		String state = address.getState();
+		String country = address.getCountry();
+		boolean hasState = state != null && !state.isBlank();
+		boolean hasCountry = country != null && !country.isBlank();
+		if (hasState && hasCountry) {
+			return state + ", " + country;
+		}
+		if (hasState) {
+			return state;
+		}
+		if (hasCountry) {
+			return country;
+		}
+		return "-";
 	}
 
 	private String readLine(Scanner scanner) {
