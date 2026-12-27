@@ -26,7 +26,8 @@ public class StudentCliRunner implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) {
-		runCli(System.in, System.out);
+		// ret
+		// runCli(System.in, System.out);
 	}
 
 	void runCli(InputStream in, PrintStream out) {

@@ -24,6 +24,12 @@
 		</dependency>
 
 		<dependency>
+			<groupId>com.learning</groupId>
+			<artifactId>aop</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
+
+		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>

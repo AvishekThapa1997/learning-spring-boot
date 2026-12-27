@@ -27,6 +27,7 @@
 	-->
 	<modules>
 		<module>hibernate-demo</module>
+		<module>aop</module>
 	</modules>
 
 	<properties>
