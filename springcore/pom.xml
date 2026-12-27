@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>com.learning</groupId>
+		<artifactId>learning-spring-boot</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>springcore</artifactId>
+	<name>springcore</name>
+	<description>Module for learning Spring Core (IoC, DI, scopes, profiles, lazy beans, circular dependencies)</description>
+
+	<!-- Common dependencies (spring-boot-starter, lombok, spring-boot-starter-test)
+	     are inherited automatically from the parent pom.xml, which transitively provides
+	     spring-context and jakarta.annotation-api. -->
+
+</project>

@@ -26,6 +26,7 @@
 	</modules>
 	-->
 	<modules>
+		<module>springcore</module>
 		<module>hibernate-demo</module>
 		<module>aop</module>
 	</modules>

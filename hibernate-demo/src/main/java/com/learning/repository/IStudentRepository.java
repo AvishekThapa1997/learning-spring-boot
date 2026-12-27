@@ -4,7 +4,7 @@ import java.util.Optional;
 
 import com.learning.entity.Student;
 
-public interface IStudentRepository {
+public interface IStudentRepository extends IBaseRepository {
 
 	void save(Student student);
 

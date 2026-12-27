@@ -11,14 +11,8 @@ import org.springframework.util.StringUtils;
 import com.learning.entity.Address;
 import com.learning.entity.Student;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-
 @Repository
-public class StudentRepositoryImpl implements IStudentRepository {
-
-	@PersistenceContext
-	private EntityManager entityManager;
+public class StudentRepositoryImpl extends BaseRepository implements IStudentRepository {
 
 	@Override
 	public void save(Student student) {
