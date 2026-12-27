@@ -17,7 +17,98 @@ In Spring Boot `4.2.1`, the old `spring-boot-starter-aop` artifact has been repl
 
 ---
 
-## 2. What is the Classpath?
+## 2. Classpath from Zero (Plain Java, No Maven/Spring)
+
+Forget Spring Boot and Maven for a second — classpath is just a **search list**:
+
+1. **One folder:** If `Hello.class` is inside `/folderA` and your terminal is on `/desktop`, running `java Hello` fails because Java only checks the current folder. You tell Java where to look with `-cp` (**classpath**):
+   ```bash
+   java -cp /folderA Hello
+   ```
+2. **Two folders:** If `Hello` uses `Helper` (in `/folderB`), pass **both** folders separated by `:` (macOS/Linux; `;` on Windows):
+   ```bash
+   java -cp /folderA:/folderB Hello
+   ```
+3. **A JAR is just a zipped folder:** If `/folderB` is zipped into `helper.jar`, Java can read inside it directly without unzipping:
+   ```bash
+   java -cp /folderA:/somewhere/helper.jar Hello
+   ```
+   When someone says **"add `helper.jar` to the classpath"**, they literally mean add it to that `-cp` list.
+4. **How Java finds a class inside a JAR:** The package name becomes the exact path (`.` → `/`, add `.class`):
+   ```text
+   Class name:   com.demo.Helper
+   Path in JAR:  com/demo/Helper.class
+   ```
+   Java opens the JAR's ZIP index and jumps straight to `com/demo/Helper.class` (no random searching).
+5. **Multiple JARs (search order):** Java doesn't know ahead of time which JAR has a class. It checks entries **left to right**, and the **first match wins**:
+   ```bash
+   java -cp app.jar:a.jar:b.jar:c.jar com.demo.Hello
+   ```
+   If both `b.jar` and `c.jar` contain `com/demo/Helper.class`, Java loads the one from `b.jar` and ignores `c.jar` (*classpath shadowing*).
+6. **Maven uses the same classpath under the hood:** Maven passes `target/classes` + resolved `~/.m2/repository` JARs as the classpath to `javac` (`mvn compile`) and `java -cp` (`mvn test` / `mvn spring-boot:run`), saving you from typing a huge `-cp` command by hand.
+
+### Hands-on Playground: `classpath-demo/`
+
+A tiny plain-Java playground with two separate Maven projects (no Spring Boot):
+- `classpath-demo/helper/` → defines `com.demo.Helper.greet()` (builds `target/helper-1.0.jar`)
+- `classpath-demo/app/` → defines `com.demo.Hello` calling `Helper.greet()`
+
+Manually adding `helper-1.0.jar` to the classpath (no Maven):
+```bash
+# Compile: tell javac to look inside helper-1.0.jar
+javac -cp classpath-demo/helper/target/helper-1.0.jar \
+  -d classpath-demo/app/target/classes \
+  classpath-demo/app/src/main/java/com/demo/Hello.java
+
+# Run: tell java to look inside BOTH app/target/classes AND helper-1.0.jar
+java -cp classpath-demo/app/target/classes:classpath-demo/helper/target/helper-1.0.jar \
+  com.demo.Hello
+```
+
+### How Maven Automates `-cp` (`mvn install` vs. `npm install`)
+
+You don't type `-cp` with Maven. Instead, `<dependency>` in `pom.xml` tells Maven to build that `-cp` list for you automatically.
+
+To let `app` depend on `helper` without a parent `pom.xml`:
+1. **Install `helper` into your local Maven repo:**
+   ```bash
+   mvn -f classpath-demo/helper/pom.xml install
+   ```
+   This runs `compile` → `test` → `package`, then copies **two files** into `~/.m2/repository`:
+   ```text
+   ~/.m2/repository/com/demo/helper/1.0/
+   ├── helper-1.0.jar   ← compiled code
+   └── helper-1.0.pom   ← helper's pom.xml (so Maven can read its dependencies)
+   ```
+   Notice the folder path matches `groupId` (`com.demo`) / `artifactId` (`helper`) / `version` (`1.0`).
+2. **Add `<dependency>` to `classpath-demo/app/pom.xml`:**
+   ```xml
+   <dependencies>
+   	<dependency>
+   		<groupId>com.demo</groupId>
+   		<artifactId>helper</artifactId>
+   		<version>1.0</version>
+   	</dependency>
+   </dependencies>
+   ```
+3. **Compile `app`:**
+   ```bash
+   mvn -f classpath-demo/app/pom.xml compile
+   ```
+   Maven maps `com.demo:helper:1.0` → `~/.m2/repository/com/demo/helper/1.0/helper-1.0.jar` and puts that exact JAR on `javac`'s classpath. You can verify it with:
+   ```bash
+   mvn -f classpath-demo/app/pom.xml compile -X | grep helper-1.0.jar
+   ```
+
+> **Common misconception (`npm install` vs. `mvn install`):**
+> - **Downloading dependencies** happens automatically on **every** Maven build (`compile`, `test`, `package`, `install`).
+> - **`mvn install`** builds **this project** and copies **its own JAR** into `~/.m2/repository` so other local projects can depend on it.
+> - **No `mvn uninstall`:** just delete the folder (`rm -rf ~/.m2/repository/com/demo/helper/1.0`). Deleting a local module breaks dependent builds until re-installed; deleting an internet library just makes Maven re-download it on the next build.
+> - **Shortcut in multi-module projects:** with a parent `pom.xml` (like this repo's root), `mvn -pl hibernate-demo -am package` builds required sibling modules together without needing `mvn install` first.
+
+---
+
+## 3. Classpath in This Spring Boot Project
 
 The **classpath** is the list of **folders and JAR files** where Java looks for `.class` files and resources (like `application.yaml`):
 - `javac` uses it at **compile time**.
@@ -66,7 +157,7 @@ It means adding that JAR to Java's search list. There are two ways:
 
 ---
 
-## 3. Normal JAR vs. Fat JAR (Executable JAR)
+## 4. Normal JAR vs. Fat JAR (Executable JAR)
 
 Look at the real file sizes in `aop/target/`:
 
@@ -105,7 +196,7 @@ aop-0.0.1-SNAPSHOT-exec.jar
 
 ---
 
-## 4. The Two Packaging Errors We Hit (and Why)
+## 5. The Two Packaging Errors We Hit (and Why)
 
 ### Error 1: `Could not find artifact com.learning:aop:jar:0.0.1-SNAPSHOT`
 
@@ -136,7 +227,7 @@ aop-0.0.1-SNAPSHOT-exec.jar
 
 ---
 
-## 5. Transitive Dependencies
+## 6. Transitive Dependencies
 
 Question: *If `aop-0.0.1-SNAPSHOT.jar` (3.1K) doesn't include `aop`'s own dependencies, how does `hibernate-demo` get them?*
 
@@ -161,7 +252,7 @@ This also avoids duplicating shared JARs (like Spring) when multiple modules dep
 
 ---
 
-## 6. Classpath Inside a JAR (`META-INF/MANIFEST.MF`)
+## 7. Classpath Inside a JAR (`META-INF/MANIFEST.MF`)
 
 A JAR doesn't use an OS `CLASSPATH` variable — `META-INF/MANIFEST.MF` controls how it runs.
 
@@ -197,7 +288,7 @@ When you run `java -jar aop-0.0.1-SNAPSHOT-exec.jar`:
 
 ---
 
-## 7. How Spring Discovers Beans (Across Modules & Libraries)
+## 8. How Spring Discovers Beans (Across Modules & Libraries)
 
 ### Case A: Your own modules — `@ComponentScan`
 
@@ -254,7 +345,7 @@ For separate learning modules in this repo, keeping each module independent (no 
 
 ---
 
-## 8. Useful Command Cheat Sheet
+## 9. Useful Command Cheat Sheet
 
 ### Running `.class` files and Spring Boot apps
 ```bash
@@ -272,9 +363,12 @@ java -jar hibernate-demo/target/hibernate-demo-0.0.1-SNAPSHOT.jar
 
 ### Inspecting JARs
 ```bash
-# List all files inside a JAR (or unzip -l)
+# List all files inside a JAR (t = table of contents, f = file, v = verbose)
 jar tf aop/target/aop-0.0.1-SNAPSHOT.jar
+jar tvf classpath-demo/helper/target/helper-1.0.jar
 jar tf aop/target/aop-0.0.1-SNAPSHOT-exec.jar | grep TestService
+# Alternative if `jar` isn't available:
+unzip -l classpath-demo/helper/target/helper-1.0.jar
 
 # Read META-INF/MANIFEST.MF
 unzip -p aop/target/aop-0.0.1-SNAPSHOT-exec.jar META-INF/MANIFEST.MF
@@ -303,4 +397,10 @@ mvn package -DskipTests
 
 # Install all modules into ~/.m2/repository
 mvn install
+
+# See the actual JAR path Maven puts on javac's classpath
+mvn -f classpath-demo/app/pom.xml compile -X | grep helper-1.0.jar
+
+# "Uninstall" a local artifact from ~/.m2/repository
+rm -rf ~/.m2/repository/com/demo/helper/1.0
 ```
