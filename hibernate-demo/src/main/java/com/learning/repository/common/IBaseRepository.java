@@ -1,4 +1,4 @@
-package com.learning.repository;
+package com.learning.repository.common;
 
 public interface IBaseRepository {
 

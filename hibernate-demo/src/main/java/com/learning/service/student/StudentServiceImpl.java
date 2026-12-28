@@ -1,4 +1,4 @@
-package com.learning.service;
+package com.learning.service.student;
 
 import java.util.List;
 
@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.learning.entity.Student;
 import com.learning.exception.StudentNotFoundException;
-import com.learning.repository.IStudentRepository;
+import com.learning.repository.student.IStudentRepository;
 
 import jakarta.transaction.Transactional;
 
@@ -21,18 +21,17 @@ public class StudentServiceImpl implements IStudentService {
 
 	/**
 	 * (non-Javadoc)
-	 * @see com.learning.service.IStudentService#save(com.learning.entity.Student)
+	 * @see com.learning.service.student.IStudentService#save(com.learning.entity.Student)
 	 */
 	@Override
 	@Transactional
 	public void save(Student student) {
 		studentRepository.save(student);
-		student.setEmail("student_52@yopmail.com");
 	}
 
 	/**
 	 * (non-Javadoc)
-	 * @see com.learning.service.IStudentService#findById(java.lang.Long)
+	 * @see com.learning.service.student.IStudentService#findById(java.lang.Long)
 	 */
 	@Override
 	@Transactional
@@ -42,7 +41,7 @@ public class StudentServiceImpl implements IStudentService {
 
 	/**
 	 * (non-Javadoc)
-	 * @see com.learning.service.IStudentService#remove(java.lang.Long)
+	 * @see com.learning.service.student.IStudentService#remove(java.lang.Long)
 	 */
 	@Override
 	@Transactional
@@ -52,7 +51,7 @@ public class StudentServiceImpl implements IStudentService {
 
 	/**
 	 * (non-Javadoc)
-	 * @see com.learning.service.IStudentService#update(com.learning.entity.Student)
+	 * @see com.learning.service.student.IStudentService#update(com.learning.entity.Student)
 	 */
 	@Override
 	@Transactional
@@ -62,7 +61,7 @@ public class StudentServiceImpl implements IStudentService {
 
 	/**
 	 * (non-Javadoc)
-	 * @see com.learning.service.IStudentService#saveAll(java.util.List)
+	 * @see com.learning.service.student.IStudentService#saveAll(java.util.List)
 	 */
 	@Override
 	@Transactional

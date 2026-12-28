@@ -1,8 +1,9 @@
-package com.learning.repository;
+package com.learning.repository.student;
 
 import java.util.Optional;
 
 import com.learning.entity.Student;
+import com.learning.repository.common.IBaseRepository;
 
 public interface IStudentRepository extends IBaseRepository {
 

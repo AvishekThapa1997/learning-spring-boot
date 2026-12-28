@@ -1,4 +1,4 @@
-package com.learning.repository;
+package com.learning.repository.common;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;

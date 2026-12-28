@@ -1,4 +1,4 @@
-package com.learning.repository;
+package com.learning.repository.student;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -9,7 +9,9 @@ import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
 import com.learning.entity.Address;
+import com.learning.entity.Department;
 import com.learning.entity.Student;
+import com.learning.repository.common.BaseRepository;
 
 @Repository
 public class StudentRepositoryImpl extends BaseRepository implements IStudentRepository {
@@ -51,6 +53,7 @@ public class StudentRepositoryImpl extends BaseRepository implements IStudentRep
 			if (Objects.nonNull(isMonitor)) {
 				existingStudent.setIsMonitor(isMonitor);
 			}
+
 			updateAddress(existingStudent.getCurrentAddress(), incomingStudent.getCurrentAddress(),
 					existingStudent::setCurrentAddress);
 			updateAddress(existingStudent.getPermanentAddress(), incomingStudent.getPermanentAddress(),
@@ -58,6 +61,10 @@ public class StudentRepositoryImpl extends BaseRepository implements IStudentRep
 			Set<String> skills = incomingStudent.getSkills();
 			if (Objects.nonNull(skills) && !skills.isEmpty()) {
 				existingStudent.setSkills(skills);
+			}
+			Department department = incomingStudent.getDepartment();
+			if (Objects.nonNull(department)) {
+				existingStudent.setDepartment(department);
 			}
 		});
 	}

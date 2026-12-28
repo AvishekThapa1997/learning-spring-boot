@@ -1,6 +1,5 @@
 package com.learning.entity;
 
-import java.time.LocalDateTime;
 import java.util.Set;
 
 import org.hibernate.annotations.ColumnDefault;
@@ -20,8 +19,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -39,7 +37,7 @@ import lombok.ToString;
 @RequiredArgsConstructor
 @AllArgsConstructor
 @ToString
-public class Student {
+public class Student extends BaseEntity {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -65,6 +63,10 @@ public class Student {
 	@Embedded
 	private Address currentAddress;
 
+	@ManyToOne()
+	@JoinColumn(name = "department_id")
+	private Department department;
+
 	@Embedded
 	@AttributeOverrides({ @AttributeOverride(name = "state", column = @Column(name = "permanent_state")),
 			@AttributeOverride(name = "country", column = @Column(name = "permanent_country")) })
@@ -74,23 +76,5 @@ public class Student {
 	@CollectionTable(name = "students_skills",
 			joinColumns = { @JoinColumn(name = "student_id", referencedColumnName = "id") })
 	private Set<String> skills;
-
-	@Column(nullable = false, updatable = false)
-	private LocalDateTime createdAt;
-
-	@Column(nullable = false)
-	private LocalDateTime updatedAt;
-
-	@PrePersist
-	protected void onCreate() {
-		LocalDateTime now = LocalDateTime.now();
-		this.createdAt = now;
-		this.updatedAt = now;
-	}
-
-	@PreUpdate
-	protected void onUpdate() {
-		this.updatedAt = LocalDateTime.now();
-	}
 
 }

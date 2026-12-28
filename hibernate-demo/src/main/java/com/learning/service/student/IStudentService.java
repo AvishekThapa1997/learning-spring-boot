@@ -1,4 +1,4 @@
-package com.learning.service;
+package com.learning.service.student;
 
 import java.util.List;
 

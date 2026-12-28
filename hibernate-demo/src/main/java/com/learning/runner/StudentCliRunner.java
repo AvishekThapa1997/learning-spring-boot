@@ -3,6 +3,7 @@ package com.learning.runner;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -11,17 +12,22 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 import com.learning.entity.Address;
+import com.learning.entity.Department;
 import com.learning.entity.Student;
 import com.learning.exception.StudentNotFoundException;
-import com.learning.service.IStudentService;
+import com.learning.service.department.IDepartmentService;
+import com.learning.service.student.IStudentService;
 
 @Component
 public class StudentCliRunner implements CommandLineRunner {
 
 	private final IStudentService studentService;
 
-	public StudentCliRunner(IStudentService studentService) {
+	private final IDepartmentService departmentService;
+
+	public StudentCliRunner(IStudentService studentService, IDepartmentService departmentService) {
 		this.studentService = studentService;
+		this.departmentService = departmentService;
 	}
 
 	@Override
@@ -45,11 +51,13 @@ public class StudentCliRunner implements CommandLineRunner {
 				case "2" -> handleFindById(scanner, out);
 				case "3" -> handleRemove(scanner, out);
 				case "4" -> handleUpdate(scanner, out);
-				case "5" -> {
+				case "5" -> handleCreateDepartment(scanner, out);
+				case "6" -> handleAssignDepartment(scanner, out);
+				case "7" -> {
 					out.println("Exiting...");
 					running = false;
 				}
-				default -> out.println("Invalid option. Please choose 1-5.");
+				default -> out.println("Invalid option. Please choose 1-7.");
 			}
 		}
 	}
@@ -61,8 +69,101 @@ public class StudentCliRunner implements CommandLineRunner {
 		out.println("2. Find student by ID");
 		out.println("3. Remove student");
 		out.println("4. Update student");
-		out.println("5. Exit");
+		out.println("5. Create department");
+		out.println("6. Assign department to student");
+		out.println("7. Exit");
 		out.print("Select an option: ");
+	}
+
+	private void handleAssignDepartment(Scanner scanner, PrintStream out) {
+		Long studentId = promptPositiveLong(scanner, out, "Enter student ID to update: ");
+		if (studentId == null) {
+			return;
+		}
+
+		Student existingStudent;
+		try {
+			existingStudent = studentService.findById(studentId);
+		}
+		catch (StudentNotFoundException e) {
+			out.println(e.getMessage());
+			return;
+		}
+		catch (RuntimeException e) {
+			out.println("Error finding student: " + e.getMessage());
+			return;
+		}
+
+		List<Department> departments;
+		try {
+			departments = departmentService.findAll();
+		}
+		catch (RuntimeException e) {
+			out.println("Error fetching departments: " + e.getMessage());
+			return;
+		}
+
+		if (departments.isEmpty()) {
+			out.println("No departments found. Please create a department first.");
+			return;
+		}
+
+		out.println("Available Departments:");
+		printDepartments(out, departments);
+		out.print("Select department number: ");
+		String deptChoice = readLine(scanner);
+		if (deptChoice == null) {
+			return;
+		}
+		if (deptChoice.isBlank()) {
+			out.println("No department selected.");
+			return;
+		}
+
+		Department selectedDepartment = parseDepartmentSelection(out, departments, deptChoice);
+		if (selectedDepartment == null) {
+			return;
+		}
+
+		Student toUpdate = new Student();
+		toUpdate.setId(existingStudent.getId());
+		toUpdate.setIsMonitor(null);
+		toUpdate.setDepartment(selectedDepartment);
+
+		try {
+			studentService.update(toUpdate);
+			out.println("Department updated for student " + existingStudent.getName() + " (ID: "
+					+ existingStudent.getId() + ") -> " + selectedDepartment.getName());
+		}
+		catch (StudentNotFoundException e) {
+			out.println(e.getMessage());
+		}
+		catch (DataIntegrityViolationException e) {
+			out.println("Error updating student department: " + e.getMessage());
+		}
+		catch (RuntimeException e) {
+			out.println("Error updating student department: " + e.getMessage());
+		}
+	}
+
+	private void handleCreateDepartment(Scanner scanner, PrintStream out) {
+		String name = promptNonBlank(scanner, out, "Enter department name: ");
+		String departmentCode = promptNonBlank(scanner, out, "Enter department code: ");
+		if (name == null) {
+			return;
+		}
+
+		Department department = new Department(name, departmentCode);
+		try {
+			departmentService.save(department);
+			out.println("Department created: " + department);
+		}
+		catch (DataIntegrityViolationException e) {
+			out.println("Department already exists or violates constraints: " + name);
+		}
+		catch (RuntimeException e) {
+			out.println("Error creating department: " + e.getMessage());
+		}
 	}
 
 	private void handleCreate(Scanner scanner, PrintStream out) {
@@ -105,9 +206,39 @@ public class StudentCliRunner implements CommandLineRunner {
 			return;
 		}
 
+		List<Department> departments;
+		try {
+			departments = departmentService.findAll();
+		}
+		catch (RuntimeException e) {
+			out.println("Error fetching departments: " + e.getMessage());
+			return;
+		}
+
+		Department selectedDepartment = null;
+		if (departments.isEmpty()) {
+			out.println("No departments found. Continuing without a department.");
+		}
+		else {
+			out.println("Available Departments (leave blank to skip):");
+			printDepartments(out, departments);
+			out.print("Select department number: ");
+			String deptChoice = readLine(scanner);
+			if (deptChoice == null) {
+				return;
+			}
+			if (!deptChoice.isBlank()) {
+				selectedDepartment = parseDepartmentSelection(out, departments, deptChoice);
+				if (selectedDepartment == null) {
+					return;
+				}
+			}
+		}
+
 		Student student = new Student(name, email, age);
 		student.setCurrentAddress(buildAddress(currentCountry, currentState));
 		student.setPermanentAddress(buildAddress(permanentCountry, permanentState));
+		student.setDepartment(selectedDepartment);
 
 		try {
 			studentService.save(student);
@@ -348,6 +479,7 @@ public class StudentCliRunner implements CommandLineRunner {
 		String currentAddress = formatAddress(student.getCurrentAddress());
 		String permanentAddress = formatAddress(student.getPermanentAddress());
 		String skills = formatSkills(student.getSkills());
+		String department = formatDepartment(student.getDepartment());
 
 		int idWidth = Math.max("ID".length(), id.length());
 		int nameWidth = Math.max("Name".length(), name.length());
@@ -357,20 +489,21 @@ public class StudentCliRunner implements CommandLineRunner {
 		int currentAddressWidth = Math.max("Current Address".length(), currentAddress.length());
 		int permanentAddressWidth = Math.max("Permanent Address".length(), permanentAddress.length());
 		int skillsWidth = Math.max("Skills".length(), skills.length());
+		int departmentWidth = Math.max("Department".length(), department.length());
 
 		String border = "+" + "-".repeat(idWidth + 2) + "+" + "-".repeat(nameWidth + 2) + "+"
 				+ "-".repeat(emailWidth + 2) + "+" + "-".repeat(ageWidth + 2) + "+" + "-".repeat(isMonitorWidth + 2)
 				+ "+" + "-".repeat(currentAddressWidth + 2) + "+" + "-".repeat(permanentAddressWidth + 2) + "+"
-				+ "-".repeat(skillsWidth + 2) + "+";
+				+ "-".repeat(skillsWidth + 2) + "+" + "-".repeat(departmentWidth + 2) + "+";
 		String rowFormat = "| %-" + idWidth + "s | %-" + nameWidth + "s | %-" + emailWidth + "s | %-" + ageWidth
 				+ "s | %-" + isMonitorWidth + "s | %-" + currentAddressWidth + "s | %-" + permanentAddressWidth
-				+ "s | %-" + skillsWidth + "s |%n";
+				+ "s | %-" + skillsWidth + "s | %-" + departmentWidth + "s |%n";
 
 		out.println(border);
 		out.printf(rowFormat, "ID", "Name", "Email", "Age", "Is Monitor", "Current Address", "Permanent Address",
-				"Skills");
+				"Skills", "Department");
 		out.println(border);
-		out.printf(rowFormat, id, name, email, age, isMonitor, currentAddress, permanentAddress, skills);
+		out.printf(rowFormat, id, name, email, age, isMonitor, currentAddress, permanentAddress, skills, department);
 		out.println(border);
 	}
 
@@ -427,6 +560,39 @@ public class StudentCliRunner implements CommandLineRunner {
 			return country;
 		}
 		return "-";
+	}
+
+	private String formatDepartment(Department department) {
+		if (department == null) {
+			return "-";
+		}
+		String code = department.getCode();
+		if (code != null && !code.isBlank()) {
+			return department.getName() + " (" + code + ")";
+		}
+		return department.getName();
+	}
+
+	private void printDepartments(PrintStream out, List<Department> departments) {
+		for (int i = 0; i < departments.size(); i++) {
+			Department dept = departments.get(i);
+			out.printf("  %d. %s (ID: %d)%n", i + 1, dept.getName(), dept.getId());
+		}
+	}
+
+	private Department parseDepartmentSelection(PrintStream out, List<Department> departments, String choice) {
+		try {
+			int index = Integer.parseInt(choice);
+			if (index < 1 || index > departments.size()) {
+				out.println("Invalid department option. Please choose 1-" + departments.size() + ".");
+				return null;
+			}
+			return departments.get(index - 1);
+		}
+		catch (NumberFormatException e) {
+			out.println("Invalid number: " + choice);
+			return null;
+		}
 	}
 
 	private String readLine(Scanner scanner) {
