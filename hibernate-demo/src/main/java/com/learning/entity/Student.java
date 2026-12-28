@@ -15,6 +15,7 @@ import jakarta.persistence.Convert;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -69,7 +70,7 @@ public class Student {
 			@AttributeOverride(name = "country", column = @Column(name = "permanent_country")) })
 	private Address permanentAddress;
 
-	@ElementCollection
+	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "students_skills",
 			joinColumns = { @JoinColumn(name = "student_id", referencedColumnName = "id") })
 	private Set<String> skills;

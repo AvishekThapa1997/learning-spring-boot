@@ -13,14 +13,14 @@ import org.springframework.stereotype.Component;
 import com.learning.entity.Address;
 import com.learning.entity.Student;
 import com.learning.exception.StudentNotFoundException;
-import com.learning.service.StudentService;
+import com.learning.service.IStudentService;
 
 @Component
 public class StudentCliRunner implements CommandLineRunner {
 
-	private final StudentService studentService;
+	private final IStudentService studentService;
 
-	public StudentCliRunner(StudentService studentService) {
+	public StudentCliRunner(IStudentService studentService) {
 		this.studentService = studentService;
 	}
 
