@@ -2,12 +2,11 @@ package com.learning.entity;
 
 import java.util.Set;
 
-import org.hibernate.annotations.ColumnDefault;
-
 import com.learning.converter.StudentMonitorStatusConverter;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -20,6 +19,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -56,16 +56,18 @@ public class Student extends BaseEntity {
 	private Integer age;
 
 	@Column(name = "is_monitor", nullable = false, length = 3)
-	@ColumnDefault("'NO'")
 	@Convert(converter = StudentMonitorStatusConverter.class)
 	private Boolean isMonitor = false;
 
 	@Embedded
 	private Address currentAddress;
 
-	@ManyToOne()
+	@ManyToOne
 	@JoinColumn(name = "department_id")
 	private Department department;
+
+	@OneToOne(mappedBy = "student")
+	private StudentProfile studentProfile;
 
 	@Embedded
 	@AttributeOverrides({ @AttributeOverride(name = "state", column = @Column(name = "permanent_state")),

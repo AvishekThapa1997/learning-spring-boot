@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.learning.entity.Department;
+import com.learning.entity.Student;
 import com.learning.repository.common.IBaseRepository;
 
 public interface IDepartmentRepository extends IBaseRepository {
@@ -13,5 +14,7 @@ public interface IDepartmentRepository extends IBaseRepository {
 	Optional<Department> findById(Long id);
 
 	Optional<List<Department>> findAll();
+
+	Optional<List<Student>> getAllStudentFromDepartment(Long id);
 
 }

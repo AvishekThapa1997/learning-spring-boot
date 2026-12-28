@@ -4,6 +4,7 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 import com.learning.entity.Address;
 import com.learning.entity.Department;
 import com.learning.entity.Student;
+import com.learning.entity.StudentProfile;
 import com.learning.exception.StudentNotFoundException;
 import com.learning.service.department.IDepartmentService;
 import com.learning.service.student.IStudentService;
@@ -53,11 +55,14 @@ public class StudentCliRunner implements CommandLineRunner {
 				case "4" -> handleUpdate(scanner, out);
 				case "5" -> handleCreateDepartment(scanner, out);
 				case "6" -> handleAssignDepartment(scanner, out);
-				case "7" -> {
+				case "7" -> handleUpdateProfile(scanner, out);
+				case "8" -> handleFindStudentsByDepartment(scanner, out);
+				case "9" -> handleUpdateDepartment(scanner, out);
+				case "10" -> {
 					out.println("Exiting...");
 					running = false;
 				}
-				default -> out.println("Invalid option. Please choose 1-7.");
+				default -> out.println("Invalid option. Please choose 1-10.");
 			}
 		}
 	}
@@ -71,8 +76,101 @@ public class StudentCliRunner implements CommandLineRunner {
 		out.println("4. Update student");
 		out.println("5. Create department");
 		out.println("6. Assign department to student");
-		out.println("7. Exit");
+		out.println("7. Add/update student profile");
+		out.println("8. List students by department ID");
+		out.println("9. Update department");
+		out.println("10. Exit");
 		out.print("Select an option: ");
+	}
+
+	private void handleUpdateDepartment(Scanner scanner, PrintStream out) {
+		Long departmentId = promptPositiveLong(scanner, out, "Enter department ID to update: ");
+		if (departmentId == null) {
+			return;
+		}
+
+		try {
+			departmentService.update(departmentId);
+			out.println("Department updated with ID: " + departmentId);
+		}
+		catch (RuntimeException e) {
+			out.println("Error updating department: " + e.getMessage());
+		}
+	}
+
+	private void handleFindStudentsByDepartment(Scanner scanner, PrintStream out) {
+		Long departmentId = promptPositiveLong(scanner, out, "Enter department ID: ");
+		if (departmentId == null) {
+			return;
+		}
+
+		try {
+			List<Student> students = departmentService.getAllStudentFromDepartment(departmentId);
+			if (students.isEmpty()) {
+				out.println("No students found for department ID: " + departmentId);
+				return;
+			}
+			printStudentsTable(out, students);
+		}
+		catch (RuntimeException e) {
+			out.println("Error fetching students for department: " + e.getMessage());
+		}
+	}
+
+	private void handleUpdateProfile(Scanner scanner, PrintStream out) {
+		Long studentId = promptPositiveLong(scanner, out, "Enter student ID to update profile: ");
+		if (studentId == null) {
+			return;
+		}
+
+		Student existingStudent;
+		try {
+			existingStudent = studentService.findById(studentId);
+		}
+		catch (StudentNotFoundException e) {
+			out.println(e.getMessage());
+			return;
+		}
+		catch (RuntimeException e) {
+			out.println("Error finding student: " + e.getMessage());
+			return;
+		}
+
+		StudentProfile existingProfile = existingStudent.getStudentProfile();
+		boolean isUpdate = existingProfile != null;
+		if (Objects.nonNull(existingProfile)) {
+			out.println("Current bio: " + existingProfile.getBio());
+		}
+
+		String bio = promptNonBlank(scanner, out, "Enter bio: ");
+		if (bio == null) {
+			return;
+		}
+
+		StudentProfile profile = Objects.nonNull(existingProfile) ? existingProfile : new StudentProfile();
+		profile.setBio(bio);
+		profile.setStudent(existingStudent);
+
+		Student toUpdate = new Student();
+		toUpdate.setId(existingStudent.getId());
+		toUpdate.setIsMonitor(null);
+		toUpdate.setStudentProfile(profile);
+
+		try {
+			studentService.update(toUpdate);
+			String action = isUpdate ? "updated" : "added";
+			out.println("Profile " + action + " for student " + existingStudent.getName() + " (ID: "
+					+ existingStudent.getId() + ").");
+		}
+		catch (StudentNotFoundException e) {
+			out.println(e.getMessage());
+		}
+		catch (DataIntegrityViolationException e) {
+			out.println("Error updating student profile: " + e.getMessage());
+		}
+		catch (RuntimeException e) {
+			out.println("Error updating student profile: " + e.getMessage());
+		}
 	}
 
 	private void handleAssignDepartment(Scanner scanner, PrintStream out) {
@@ -471,39 +569,55 @@ public class StudentCliRunner implements CommandLineRunner {
 	}
 
 	private void printStudentTable(PrintStream out, Student student) {
-		String id = String.valueOf(student.getId());
-		String name = student.getName();
-		String email = student.getEmail();
-		String age = String.valueOf(student.getAge());
-		String isMonitor = String.valueOf(student.getIsMonitor());
-		String currentAddress = formatAddress(student.getCurrentAddress());
-		String permanentAddress = formatAddress(student.getPermanentAddress());
-		String skills = formatSkills(student.getSkills());
-		String department = formatDepartment(student.getDepartment());
+		printStudentsTable(out, List.of(student));
+	}
 
-		int idWidth = Math.max("ID".length(), id.length());
-		int nameWidth = Math.max("Name".length(), name.length());
-		int emailWidth = Math.max("Email".length(), email.length());
-		int ageWidth = Math.max("Age".length(), age.length());
-		int isMonitorWidth = Math.max("Is Monitor".length(), isMonitor.length());
-		int currentAddressWidth = Math.max("Current Address".length(), currentAddress.length());
-		int permanentAddressWidth = Math.max("Permanent Address".length(), permanentAddress.length());
-		int skillsWidth = Math.max("Skills".length(), skills.length());
-		int departmentWidth = Math.max("Department".length(), department.length());
+	private void printStudentsTable(PrintStream out, List<Student> students) {
+		int idWidth = "ID".length();
+		int nameWidth = "Name".length();
+		int emailWidth = "Email".length();
+		int ageWidth = "Age".length();
+		int isMonitorWidth = "Is Monitor".length();
+		int currentAddressWidth = "Current Address".length();
+		int permanentAddressWidth = "Permanent Address".length();
+		int skillsWidth = "Skills".length();
+		int departmentWidth = "Department".length();
+		int bioWidth = "Bio".length();
+
+		for (Student student : students) {
+			idWidth = Math.max(idWidth, String.valueOf(student.getId()).length());
+			nameWidth = Math.max(nameWidth, student.getName().length());
+			emailWidth = Math.max(emailWidth, student.getEmail().length());
+			ageWidth = Math.max(ageWidth, String.valueOf(student.getAge()).length());
+			isMonitorWidth = Math.max(isMonitorWidth, String.valueOf(student.getIsMonitor()).length());
+			currentAddressWidth = Math.max(currentAddressWidth, formatAddress(student.getCurrentAddress()).length());
+			permanentAddressWidth = Math.max(permanentAddressWidth,
+					formatAddress(student.getPermanentAddress()).length());
+			skillsWidth = Math.max(skillsWidth, formatSkills(student.getSkills()).length());
+			departmentWidth = Math.max(departmentWidth, formatDepartment(student.getDepartment()).length());
+			bioWidth = Math.max(bioWidth, formatProfileBio(student.getStudentProfile()).length());
+		}
 
 		String border = "+" + "-".repeat(idWidth + 2) + "+" + "-".repeat(nameWidth + 2) + "+"
 				+ "-".repeat(emailWidth + 2) + "+" + "-".repeat(ageWidth + 2) + "+" + "-".repeat(isMonitorWidth + 2)
 				+ "+" + "-".repeat(currentAddressWidth + 2) + "+" + "-".repeat(permanentAddressWidth + 2) + "+"
-				+ "-".repeat(skillsWidth + 2) + "+" + "-".repeat(departmentWidth + 2) + "+";
+				+ "-".repeat(skillsWidth + 2) + "+" + "-".repeat(departmentWidth + 2) + "+" + "-".repeat(bioWidth + 2)
+				+ "+";
 		String rowFormat = "| %-" + idWidth + "s | %-" + nameWidth + "s | %-" + emailWidth + "s | %-" + ageWidth
 				+ "s | %-" + isMonitorWidth + "s | %-" + currentAddressWidth + "s | %-" + permanentAddressWidth
-				+ "s | %-" + skillsWidth + "s | %-" + departmentWidth + "s |%n";
+				+ "s | %-" + skillsWidth + "s | %-" + departmentWidth + "s | %-" + bioWidth + "s |%n";
 
 		out.println(border);
 		out.printf(rowFormat, "ID", "Name", "Email", "Age", "Is Monitor", "Current Address", "Permanent Address",
-				"Skills", "Department");
+				"Skills", "Department", "Bio");
 		out.println(border);
-		out.printf(rowFormat, id, name, email, age, isMonitor, currentAddress, permanentAddress, skills, department);
+		for (Student student : students) {
+			out.printf(rowFormat, String.valueOf(student.getId()), student.getName(), student.getEmail(),
+					String.valueOf(student.getAge()), String.valueOf(student.getIsMonitor()),
+					formatAddress(student.getCurrentAddress()), formatAddress(student.getPermanentAddress()),
+					formatSkills(student.getSkills()), formatDepartment(student.getDepartment()),
+					formatProfileBio(student.getStudentProfile()));
+		}
 		out.println(border);
 	}
 
@@ -560,6 +674,13 @@ public class StudentCliRunner implements CommandLineRunner {
 			return country;
 		}
 		return "-";
+	}
+
+	private String formatProfileBio(StudentProfile profile) {
+		if (profile == null || profile.getBio() == null || profile.getBio().isBlank()) {
+			return "-";
+		}
+		return profile.getBio();
 	}
 
 	private String formatDepartment(Department department) {

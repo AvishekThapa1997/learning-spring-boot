@@ -1,10 +1,12 @@
 package com.learning.service.department;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import com.learning.entity.Department;
+import com.learning.entity.Student;
 import com.learning.repository.department.IDepartmentRepository;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -36,6 +38,26 @@ public class DepartmentServiceImpl implements IDepartmentService {
 	@Transactional
 	public List<Department> findAll() {
 		return departmentRepository.findAll().orElse(List.of());
+	}
+
+	@Override
+	@Transactional
+	public List<Student> getAllStudentFromDepartment(Long id) {
+		var result = departmentRepository.getAllStudentFromDepartment(id);
+		return result.filter(students -> !students.isEmpty()).orElse(List.of());
+	}
+
+	@Override
+	@Transactional
+	public void update(Long id) {
+		Department department = findById(id);
+		List<Student> students = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			Student student = new Student("Test Student " + i, "test_student" + i + "@yopmail.com", 29);
+			student.setDepartment(department);
+			students.add(student);
+		}
+		department.setStudents(students);
 	}
 
 }
