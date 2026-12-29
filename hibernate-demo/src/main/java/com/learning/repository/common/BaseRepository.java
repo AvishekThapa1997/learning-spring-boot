@@ -28,7 +28,7 @@ public abstract class BaseRepository<E, U> implements IBaseRepository<E, U> {
 
 	@Override
 	public Optional<List<E>> findAll(Class<E> entityClass) {
-		String query = String.format("SELECT e FROM %s", entityClass.getSimpleName());
+		String query = String.format("SELECT e FROM %s e", entityClass.getSimpleName());
 		return Optional.ofNullable(entityManager.createQuery(query, entityClass).getResultList());
 	}
 

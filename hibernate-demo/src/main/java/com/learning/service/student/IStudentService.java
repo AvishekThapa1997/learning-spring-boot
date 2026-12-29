@@ -1,10 +1,8 @@
 package com.learning.service.student;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
-import com.learning.entity.Department;
 import com.learning.entity.Student;
 import com.learning.entity.StudentProfile;
 
@@ -16,8 +14,6 @@ public interface IStudentService {
 
 	Student findById(Long id);
 
-	Optional<Department> findDepartmentByStudentId(Long studentId);
-
 	Set<String> findSkillsByStudentId(Long studentId);
 
 	void remove(Long id);
@@ -27,5 +23,7 @@ public interface IStudentService {
 	void saveAll(List<Student> students);
 
 	List<Student> findAll();
+
+	List<Student> findAllByDepartmentId(Long id);
 
 }

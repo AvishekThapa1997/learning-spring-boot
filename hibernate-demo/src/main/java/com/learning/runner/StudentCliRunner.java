@@ -61,11 +61,12 @@ public class StudentCliRunner implements CommandLineRunner {
 				case "8" -> handleFindStudentsByDepartment(scanner, out);
 				case "9" -> handleUpdateDepartment(scanner, out);
 				case "10" -> handleFindAllStudents(out);
-				case "11" -> {
+				case "11" -> handleFindAllStudentsByDepartment(scanner, out);
+				case "12" -> {
 					out.println("Exiting...");
 					running = false;
 				}
-				default -> out.println("Invalid option. Please choose 1-11.");
+				default -> out.println("Invalid option. Please choose 1-12.");
 			}
 		}
 	}
@@ -83,8 +84,55 @@ public class StudentCliRunner implements CommandLineRunner {
 		out.println("8. List students by department ID");
 		out.println("9. Update department");
 		out.println("10. Show all students");
-		out.println("11. Exit");
+		out.println("11. List students by department (select from list)");
+		out.println("12. Exit");
 		out.print("Select an option: ");
+	}
+
+	private void handleFindAllStudentsByDepartment(Scanner scanner, PrintStream out) {
+		List<Department> departments;
+		try {
+			departments = departmentService.findAll();
+		}
+		catch (RuntimeException e) {
+			out.println("Error fetching departments: " + e.getMessage());
+			return;
+		}
+
+		if (departments.isEmpty()) {
+			out.println("No departments found. Please create a department first.");
+			return;
+		}
+
+		out.println("Available Departments:");
+		printDepartments(out, departments);
+		out.print("Select department number: ");
+		String deptChoice = readLine(scanner);
+		if (deptChoice == null) {
+			return;
+		}
+		if (deptChoice.isBlank()) {
+			out.println("No department selected.");
+			return;
+		}
+
+		Department selectedDepartment = parseDepartmentSelection(out, departments, deptChoice);
+		if (selectedDepartment == null) {
+			return;
+		}
+
+		try {
+			List<Student> students = studentService.findAllByDepartmentId(selectedDepartment.getId());
+			if (students.isEmpty()) {
+				out.println("No students found for department " + selectedDepartment.getName() + " (ID: "
+						+ selectedDepartment.getId() + ").");
+				return;
+			}
+			printStudentsTable(out, students);
+		}
+		catch (RuntimeException e) {
+			out.println("Error fetching students for department: " + e.getMessage());
+		}
 	}
 
 	private void handleFindAllStudents(PrintStream out) {
@@ -481,7 +529,7 @@ public class StudentCliRunner implements CommandLineRunner {
 
 	private void printStudentDepartment(PrintStream out, Long studentId) {
 		try {
-			Optional<Department> optionalDepartment = studentService.findDepartmentByStudentId(studentId);
+			Optional<Department> optionalDepartment = Optional.empty();
 			if (optionalDepartment.isEmpty()) {
 				out.println("Department: None");
 				return;
@@ -490,8 +538,8 @@ public class StudentCliRunner implements CommandLineRunner {
 			out.println("Department:");
 			out.println("  ID: " + department.getId());
 			out.println("  Name: " + department.getName());
-			out.println("  Code: " + (department.getCode() != null && !department.getCode().isBlank()
-					? department.getCode() : "-"));
+			out.println("  Code: "
+					+ (department.getCode() != null && !department.getCode().isBlank() ? department.getCode() : "-"));
 		}
 		catch (RuntimeException e) {
 			out.println("Error loading department: " + e.getMessage());

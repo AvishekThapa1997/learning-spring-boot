@@ -2,32 +2,22 @@ package com.learning.repository.student;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 
 import org.springframework.stereotype.Repository;
-import org.springframework.util.StringUtils;
 
-import com.learning.entity.Address;
-import com.learning.entity.Department;
 import com.learning.entity.Student;
-import com.learning.entity.StudentProfile;
 import com.learning.repository.common.BaseRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 @Repository
 public class StudentRepositoryImpl extends BaseRepository<Student, Long> implements IStudentRepository {
 
-	@Override
-	public Optional<Department> findDepartmentByStudentId(Long studentId) {
-		return entityManager
-			.createQuery("SELECT d FROM Student s JOIN s.department d WHERE s.id = :studentId", Department.class)
-			.setParameter("studentId", studentId)
-			.getResultList()
-			.stream()
-			.findFirst();
-	}
+	@PersistenceContext
+	private EntityManager entityManager;
 
 	@Override
 	public Set<String> findSkillsByStudentId(Long studentId) {
@@ -36,64 +26,6 @@ public class StudentRepositoryImpl extends BaseRepository<Student, Long> impleme
 			.setParameter("studentId", studentId)
 			.getResultList();
 		return new LinkedHashSet<>(skills);
-	}
-
-	@Override
-	public void update(Student incomingStudent) {
-		Optional<Student> optionalStudent = findById(incomingStudent.getId(), Student.class);
-		optionalStudent.ifPresent(existingStudent -> {
-			String email = incomingStudent.getEmail();
-			String name = incomingStudent.getName();
-			Integer age = incomingStudent.getAge();
-			Boolean isMonitor = incomingStudent.getIsMonitor();
-			if (StringUtils.hasText(email)) {
-				existingStudent.setEmail(email);
-			}
-			if (StringUtils.hasText(name)) {
-				existingStudent.setName(name);
-			}
-			if (Objects.nonNull(age)) {
-				existingStudent.setAge(age);
-			}
-			if (Objects.nonNull(isMonitor)) {
-				existingStudent.setIsMonitor(isMonitor);
-			}
-
-			updateAddress(existingStudent.getCurrentAddress(), incomingStudent.getCurrentAddress(),
-					existingStudent::setCurrentAddress);
-			updateAddress(existingStudent.getPermanentAddress(), incomingStudent.getPermanentAddress(),
-					existingStudent::setPermanentAddress);
-			Set<String> skills = incomingStudent.getSkills();
-			if (Objects.nonNull(skills) && !skills.isEmpty()) {
-				existingStudent.setSkills(skills);
-			}
-			Department department = incomingStudent.getDepartment();
-			if (Objects.nonNull(department)) {
-				existingStudent.setDepartment(department);
-			}
-			StudentProfile studentProfile = incomingStudent.getProfile();
-			if (Objects.nonNull(studentProfile)) {
-				existingStudent.addProfile(studentProfile);
-			}
-		});
-	}
-
-	private void updateAddress(Address existing, Address incoming, Consumer<Address> consumer) {
-		if (Objects.isNull(incoming)) {
-			return;
-		}
-		if (Objects.isNull(existing)) {
-			consumer.accept(incoming);
-			return;
-		}
-		String country = incoming.getCountry();
-		String state = incoming.getState();
-		if (StringUtils.hasText(country)) {
-			existing.setCountry(country);
-		}
-		if (StringUtils.hasText(state)) {
-			existing.setCountry(state);
-		}
 	}
 
 	@Override

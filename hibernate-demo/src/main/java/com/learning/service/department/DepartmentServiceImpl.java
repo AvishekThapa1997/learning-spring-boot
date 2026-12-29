@@ -61,6 +61,7 @@ public class DepartmentServiceImpl implements IDepartmentService {
 	}
 
 	@Override
+	@Transactional
 	public void save(Department department, List<Student> students) {
 		department.addStudents(students);
 	}
