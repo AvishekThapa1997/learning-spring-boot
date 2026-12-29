@@ -11,6 +11,7 @@ public class ServiceB {
 	@Autowired
 	public void setServiceA(ServiceA serviceA) {
 		this.serviceA = serviceA;
+		System.out.println(this.serviceA);
 		System.out.println("ServiceA injected into ServiceB");
 	}
 

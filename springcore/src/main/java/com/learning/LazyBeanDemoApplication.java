@@ -4,8 +4,6 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
-import com.learning.lazy.LazyBeanDemo;
-
 @Configuration
 @ComponentScan(basePackages = "com.learning.lazy")
 public class LazyBeanDemoApplication {

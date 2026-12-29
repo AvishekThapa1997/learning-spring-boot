@@ -9,6 +9,7 @@ public class LazyDemoService {
 
 	public LazyDemoService(LazyBeanDemo lazyBeanDemo) {
 		this.lazyBeanDemo = lazyBeanDemo;
+		System.out.println(this.lazyBeanDemo);
 		System.out.println("LazyDemoService constructor called");
 	}
 

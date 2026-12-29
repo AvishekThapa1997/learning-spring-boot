@@ -8,9 +8,10 @@ public class ServiceA {
 
 	private ServiceB serviceB;
 
-    @Autowired
+	@Autowired
 	public void setServiceB(ServiceB serviceB) {
 		this.serviceB = serviceB;
+		System.out.println(this.serviceB);
 		System.out.println("ServiceB injected into ServiceA");
 	}
 
