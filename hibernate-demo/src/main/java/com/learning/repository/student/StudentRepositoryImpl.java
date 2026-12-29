@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
@@ -18,17 +17,7 @@ import com.learning.entity.StudentProfile;
 import com.learning.repository.common.BaseRepository;
 
 @Repository
-public class StudentRepositoryImpl extends BaseRepository implements IStudentRepository {
-
-	@Override
-	public void save(Student student) {
-		entityManager.persist(student);
-	}
-
-	@Override
-	public Optional<Student> findById(Long id) {
-		return Optional.ofNullable(entityManager.find(Student.class, id));
-	}
+public class StudentRepositoryImpl extends BaseRepository<Student, Long> implements IStudentRepository {
 
 	@Override
 	public Optional<Department> findDepartmentByStudentId(Long studentId) {
@@ -50,15 +39,8 @@ public class StudentRepositoryImpl extends BaseRepository implements IStudentRep
 	}
 
 	@Override
-	public Optional<Student> remove(Long id) {
-		Optional<Student> student = findById(id);
-		student.ifPresent(entityManager::remove);
-		return student;
-	}
-
-	@Override
 	public void update(Student incomingStudent) {
-		Optional<Student> optionalStudent = findById(incomingStudent.getId());
+		Optional<Student> optionalStudent = findById(incomingStudent.getId(), Student.class);
 		optionalStudent.ifPresent(existingStudent -> {
 			String email = incomingStudent.getEmail();
 			String name = incomingStudent.getName();
@@ -115,11 +97,13 @@ public class StudentRepositoryImpl extends BaseRepository implements IStudentRep
 	}
 
 	@Override
-	@EntityGraph(attributePaths = { "department" })
+	public Optional<Student> findById(Long id) {
+		return findById(id, Student.class);
+	}
+
+	@Override
 	public Optional<List<Student>> findAll() {
-		List<Student> departments = entityManager.createQuery("SELECT s FROM Student d ORDER BY s.id", Student.class)
-			.getResultList();
-		return Optional.ofNullable(departments).filter(list -> Objects.nonNull(list) && !list.isEmpty());
+		return findAll(Student.class);
 	}
 
 }

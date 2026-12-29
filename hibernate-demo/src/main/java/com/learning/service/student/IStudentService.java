@@ -20,7 +20,7 @@ public interface IStudentService {
 
 	Set<String> findSkillsByStudentId(Long studentId);
 
-	Student remove(Long id);
+	void remove(Long id);
 
 	void update(Student student);
 

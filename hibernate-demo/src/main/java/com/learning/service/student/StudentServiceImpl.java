@@ -61,8 +61,9 @@ public class StudentServiceImpl implements IStudentService {
 	 */
 	@Override
 	@Transactional
-	public Student remove(Long id) {
-		return studentRepository.remove(id).orElseThrow(() -> new StudentNotFoundException(id));
+	public void remove(Long id) {
+		studentRepository.findById(id)
+			.ifPresentOrElse(studentRepository::remove, () -> new StudentNotFoundException(id));
 	}
 
 	/**
@@ -94,6 +95,7 @@ public class StudentServiceImpl implements IStudentService {
 	}
 
 	@Override
+	@Transactional
 	public void save(Student student, StudentProfile profile) {
 		student.addProfile(profile);
 		studentRepository.save(student);

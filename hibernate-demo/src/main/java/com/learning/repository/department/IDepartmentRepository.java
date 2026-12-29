@@ -5,15 +5,9 @@ import java.util.Optional;
 
 import com.learning.entity.Department;
 import com.learning.entity.Student;
-import com.learning.repository.common.IBaseRepository;
+import com.learning.repository.common.ICrudRepository;
 
-public interface IDepartmentRepository extends IBaseRepository {
-
-	void save(Department department);
-
-	Optional<Department> findById(Long id);
-
-	Optional<List<Department>> findAll();
+public interface IDepartmentRepository extends ICrudRepository<Department, Long> {
 
 	Optional<List<Student>> findAllStudentsFromDepartment(Long id);
 

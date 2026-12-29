@@ -11,32 +11,24 @@ import com.learning.entity.Student;
 import com.learning.repository.common.BaseRepository;
 
 @Repository
-public class DepartmentRepositoryImpl extends BaseRepository implements IDepartmentRepository {
+public class DepartmentRepositoryImpl extends BaseRepository<Department, Long> implements IDepartmentRepository {
 
 	@Override
-	public void save(Department department) {
-		entityManager.persist(department);
+	public Optional<List<Student>> findAllStudentsFromDepartment(Long id) {
+		return findById(id, Department.class).filter(department -> Objects.nonNull(department))
+			.filter(department -> Objects.nonNull(department))
+			.map(department -> department.getStudents());
+
 	}
 
 	@Override
 	public Optional<Department> findById(Long id) {
-		return Optional.ofNullable(entityManager.find(Department.class, id));
+		return findById(id, Department.class);
 	}
 
 	@Override
 	public Optional<List<Department>> findAll() {
-		List<Department> departments = entityManager
-			.createQuery("SELECT d FROM Department d ORDER BY d.id", Department.class)
-			.getResultList();
-		return Optional.ofNullable(departments).filter(list -> Objects.nonNull(list) && !list.isEmpty());
-	}
-
-	@Override
-	public Optional<List<Student>> findAllStudentsFromDepartment(Long id) {
-		return findById(id).filter(department -> Objects.nonNull(department))
-			.filter(department -> Objects.nonNull(department))
-			.map(department -> department.getStudents());
-
+		return findAll(Department.class);
 	}
 
 }
