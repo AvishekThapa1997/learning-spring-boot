@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.learning.entity.Student;
+import com.learning.entity.StudentProfile;
 import com.learning.exception.StudentNotFoundException;
 import com.learning.repository.student.IStudentRepository;
 
@@ -75,6 +76,12 @@ public class StudentServiceImpl implements IStudentService {
 				studentRepository.clear();
 			}
 		}
+	}
+
+	@Override
+	public void save(Student student, StudentProfile profile) {
+		student.addProfile(profile);
+		studentRepository.save(student);
 	}
 
 }

@@ -66,8 +66,8 @@ public class Student extends BaseEntity {
 	@JoinColumn(name = "department_id")
 	private Department department;
 
-	@OneToOne(mappedBy = "student")
-	private StudentProfile studentProfile;
+	@OneToOne(mappedBy = "student", cascade = CascadeType.PERSIST)
+	private StudentProfile profile;
 
 	@Embedded
 	@AttributeOverrides({ @AttributeOverride(name = "state", column = @Column(name = "permanent_state")),
@@ -78,5 +78,10 @@ public class Student extends BaseEntity {
 	@CollectionTable(name = "students_skills",
 			joinColumns = { @JoinColumn(name = "student_id", referencedColumnName = "id") })
 	private Set<String> skills;
+
+	public void addProfile(StudentProfile profile) {
+		this.setProfile(profile);
+		profile.setStudent(this);
+	}
 
 }

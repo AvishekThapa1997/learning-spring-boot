@@ -2,6 +2,7 @@ package com.learning.runner;
 
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -136,7 +137,7 @@ public class StudentCliRunner implements CommandLineRunner {
 			return;
 		}
 
-		StudentProfile existingProfile = existingStudent.getStudentProfile();
+		StudentProfile existingProfile = existingStudent.getProfile();
 		boolean isUpdate = existingProfile != null;
 		if (Objects.nonNull(existingProfile)) {
 			out.println("Current bio: " + existingProfile.getBio());
@@ -154,7 +155,7 @@ public class StudentCliRunner implements CommandLineRunner {
 		Student toUpdate = new Student();
 		toUpdate.setId(existingStudent.getId());
 		toUpdate.setIsMonitor(null);
-		toUpdate.setStudentProfile(profile);
+		toUpdate.setProfile(profile);
 
 		try {
 			studentService.update(toUpdate);
@@ -246,14 +247,52 @@ public class StudentCliRunner implements CommandLineRunner {
 
 	private void handleCreateDepartment(Scanner scanner, PrintStream out) {
 		String name = promptNonBlank(scanner, out, "Enter department name: ");
-		String departmentCode = promptNonBlank(scanner, out, "Enter department code: ");
 		if (name == null) {
 			return;
+		}
+		String departmentCode = promptNonBlank(scanner, out, "Enter department code: ");
+		if (departmentCode == null) {
+			return;
+		}
+
+		List<Student> students = new ArrayList<>();
+		while (true) {
+			out.print("Add a student to this department? (y/n, leave blank to skip): ");
+			String addStudentChoice = readLine(scanner);
+			if (addStudentChoice == null) {
+				return;
+			}
+			if (addStudentChoice.isBlank() || addStudentChoice.equalsIgnoreCase("n")) {
+				break;
+			}
+			if (!addStudentChoice.equalsIgnoreCase("y")) {
+				out.println("Invalid option. Please enter y or n.");
+				continue;
+			}
+
+			String studentName = promptNonBlank(scanner, out, "  Enter student name: ");
+			if (studentName == null) {
+				return;
+			}
+			String studentEmail = promptNonBlank(scanner, out, "  Enter student email: ");
+			if (studentEmail == null) {
+				return;
+			}
+			Integer studentAge = promptPositiveInt(scanner, out, "  Enter student age: ");
+			if (studentAge == null) {
+				return;
+			}
+			students.add(new Student(studentName, studentEmail, studentAge));
 		}
 
 		Department department = new Department(name, departmentCode);
 		try {
-			departmentService.save(department);
+			if (!students.isEmpty()) {
+				departmentService.save(department, students);
+			}
+			else {
+				departmentService.save(department);
+			}
 			out.println("Department created: " + department);
 		}
 		catch (DataIntegrityViolationException e) {
@@ -304,6 +343,13 @@ public class StudentCliRunner implements CommandLineRunner {
 			return;
 		}
 
+		out.println("Student Profile (leave blank to skip):");
+		out.print("  Enter bio: ");
+		String bio = readLine(scanner);
+		if (bio == null) {
+			return;
+		}
+
 		List<Department> departments;
 		try {
 			departments = departmentService.findAll();
@@ -339,8 +385,15 @@ public class StudentCliRunner implements CommandLineRunner {
 		student.setDepartment(selectedDepartment);
 
 		try {
-			studentService.save(student);
-			out.println("Student created: " + student);
+			if (!bio.isBlank()) {
+				StudentProfile profile = new StudentProfile(bio);
+				studentService.save(student, profile);
+			}
+			else {
+				studentService.save(student);
+			}
+			out.println("Student created:");
+			printStudentTable(out, student);
 		}
 		catch (DataIntegrityViolationException e) {
 			e.printStackTrace();
@@ -478,10 +531,38 @@ public class StudentCliRunner implements CommandLineRunner {
 		}
 		Set<String> skills = parseSkills(skillsInput);
 
+		out.println("Student Profile (leave blank to keep current value):");
+		out.print("  Enter bio: ");
+		String bioInput = readLine(scanner);
+		if (bioInput == null) {
+			return;
+		}
+		String bio = bioInput.isBlank() ? null : bioInput;
+
 		if (name == null && email == null && age == null && isMonitor == null && currentAddress == null
-				&& permanentAddress == null && skills == null) {
+				&& permanentAddress == null && skills == null && bio == null) {
 			out.println("No changes made.");
 			return;
+		}
+
+		StudentProfile profile = null;
+		if (bio != null) {
+			Student existingStudent;
+			try {
+				existingStudent = studentService.findById(id);
+			}
+			catch (StudentNotFoundException e) {
+				out.println(e.getMessage());
+				return;
+			}
+			catch (RuntimeException e) {
+				out.println("Error finding student: " + e.getMessage());
+				return;
+			}
+			StudentProfile existingProfile = existingStudent.getProfile();
+			profile = Objects.nonNull(existingProfile) ? existingProfile : new StudentProfile();
+			profile.setBio(bio);
+			profile.setStudent(existingStudent);
 		}
 
 		Student toUpdate = new Student();
@@ -499,6 +580,7 @@ public class StudentCliRunner implements CommandLineRunner {
 		toUpdate.setCurrentAddress(currentAddress);
 		toUpdate.setPermanentAddress(permanentAddress);
 		toUpdate.setSkills(skills);
+		toUpdate.setProfile(profile);
 
 		try {
 			studentService.update(toUpdate);
@@ -595,7 +677,7 @@ public class StudentCliRunner implements CommandLineRunner {
 					formatAddress(student.getPermanentAddress()).length());
 			skillsWidth = Math.max(skillsWidth, formatSkills(student.getSkills()).length());
 			departmentWidth = Math.max(departmentWidth, formatDepartment(student.getDepartment()).length());
-			bioWidth = Math.max(bioWidth, formatProfileBio(student.getStudentProfile()).length());
+			bioWidth = Math.max(bioWidth, formatProfileBio(student.getProfile()).length());
 		}
 
 		String border = "+" + "-".repeat(idWidth + 2) + "+" + "-".repeat(nameWidth + 2) + "+"
@@ -616,7 +698,7 @@ public class StudentCliRunner implements CommandLineRunner {
 					String.valueOf(student.getAge()), String.valueOf(student.getIsMonitor()),
 					formatAddress(student.getCurrentAddress()), formatAddress(student.getPermanentAddress()),
 					formatSkills(student.getSkills()), formatDepartment(student.getDepartment()),
-					formatProfileBio(student.getStudentProfile()));
+					formatProfileBio(student.getProfile()));
 		}
 		out.println(border);
 	}
