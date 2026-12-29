@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -59,11 +60,12 @@ public class StudentCliRunner implements CommandLineRunner {
 				case "7" -> handleUpdateProfile(scanner, out);
 				case "8" -> handleFindStudentsByDepartment(scanner, out);
 				case "9" -> handleUpdateDepartment(scanner, out);
-				case "10" -> {
+				case "10" -> handleFindAllStudents(out);
+				case "11" -> {
 					out.println("Exiting...");
 					running = false;
 				}
-				default -> out.println("Invalid option. Please choose 1-10.");
+				default -> out.println("Invalid option. Please choose 1-11.");
 			}
 		}
 	}
@@ -80,8 +82,23 @@ public class StudentCliRunner implements CommandLineRunner {
 		out.println("7. Add/update student profile");
 		out.println("8. List students by department ID");
 		out.println("9. Update department");
-		out.println("10. Exit");
+		out.println("10. Show all students");
+		out.println("11. Exit");
 		out.print("Select an option: ");
+	}
+
+	private void handleFindAllStudents(PrintStream out) {
+		try {
+			List<Student> students = studentService.findAll();
+			if (students.isEmpty()) {
+				out.println("No students found.");
+				return;
+			}
+			printStudentsTable(out, students);
+		}
+		catch (RuntimeException e) {
+			out.println("Error fetching students: " + e.getMessage());
+		}
 	}
 
 	private void handleUpdateDepartment(Scanner scanner, PrintStream out) {
@@ -409,15 +426,75 @@ public class StudentCliRunner implements CommandLineRunner {
 			return;
 		}
 
+		Student student;
 		try {
-			Student student = studentService.findById(id);
-			printStudentTable(out, student);
+			student = studentService.findById(id);
 		}
 		catch (StudentNotFoundException e) {
-			e.printStackTrace();
+			out.println(e.getMessage());
+			return;
 		}
 		catch (RuntimeException e) {
 			out.println("Error finding student: " + e.getMessage());
+			return;
+		}
+
+		printStudentOnlyTable(out, student);
+
+		while (true) {
+			out.println("View related details?");
+			out.println("  1. View department");
+			out.println("  2. View skills");
+			out.println("  3. View both (department & skills)");
+			out.println("  4. Done");
+			out.print("Select an option (leave blank to skip): ");
+			String option = readLine(scanner);
+			if (option == null || option.isBlank() || option.equals("4")) {
+				break;
+			}
+
+			switch (option) {
+				case "1" -> printStudentDepartment(out, student.getId());
+				case "2" -> printStudentSkills(out, student.getId());
+				case "3" -> {
+					printStudentDepartment(out, student.getId());
+					printStudentSkills(out, student.getId());
+				}
+				default -> out.println("Invalid option. Please choose 1-4.");
+			}
+		}
+	}
+
+	private void printStudentSkills(PrintStream out, Long studentId) {
+		try {
+			Set<String> skills = studentService.findSkillsByStudentId(studentId);
+			if (skills == null || skills.isEmpty()) {
+				out.println("Skills: None");
+				return;
+			}
+			out.println("Skills: " + formatSkills(skills));
+		}
+		catch (RuntimeException e) {
+			out.println("Error loading skills: " + e.getMessage());
+		}
+	}
+
+	private void printStudentDepartment(PrintStream out, Long studentId) {
+		try {
+			Optional<Department> optionalDepartment = studentService.findDepartmentByStudentId(studentId);
+			if (optionalDepartment.isEmpty()) {
+				out.println("Department: None");
+				return;
+			}
+			Department department = optionalDepartment.get();
+			out.println("Department:");
+			out.println("  ID: " + department.getId());
+			out.println("  Name: " + department.getName());
+			out.println("  Code: " + (department.getCode() != null && !department.getCode().isBlank()
+					? department.getCode() : "-"));
+		}
+		catch (RuntimeException e) {
+			out.println("Error loading department: " + e.getMessage());
 		}
 	}
 
@@ -654,6 +731,38 @@ public class StudentCliRunner implements CommandLineRunner {
 		printStudentsTable(out, List.of(student));
 	}
 
+	private void printStudentOnlyTable(PrintStream out, Student student) {
+		String currentAddress = formatAddress(student.getCurrentAddress());
+		String permanentAddress = formatAddress(student.getPermanentAddress());
+		String bio = formatProfileBio(student.getProfile());
+
+		int idWidth = Math.max("ID".length(), String.valueOf(student.getId()).length());
+		int nameWidth = Math.max("Name".length(), student.getName().length());
+		int emailWidth = Math.max("Email".length(), student.getEmail().length());
+		int ageWidth = Math.max("Age".length(), String.valueOf(student.getAge()).length());
+		int isMonitorWidth = Math.max("Is Monitor".length(), String.valueOf(student.getIsMonitor()).length());
+		int currentAddressWidth = Math.max("Current Address".length(), currentAddress.length());
+		int permanentAddressWidth = Math.max("Permanent Address".length(), permanentAddress.length());
+		int bioWidth = Math.max("Bio".length(), bio.length());
+
+		String border = "+" + "-".repeat(idWidth + 2) + "+" + "-".repeat(nameWidth + 2) + "+"
+				+ "-".repeat(emailWidth + 2) + "+" + "-".repeat(ageWidth + 2) + "+" + "-".repeat(isMonitorWidth + 2)
+				+ "+" + "-".repeat(currentAddressWidth + 2) + "+" + "-".repeat(permanentAddressWidth + 2) + "+"
+				+ "-".repeat(bioWidth + 2) + "+";
+		String rowFormat = "| %-" + idWidth + "s | %-" + nameWidth + "s | %-" + emailWidth + "s | %-" + ageWidth
+				+ "s | %-" + isMonitorWidth + "s | %-" + currentAddressWidth + "s | %-" + permanentAddressWidth
+				+ "s | %-" + bioWidth + "s |%n";
+
+		out.println(border);
+		out.printf(rowFormat, "ID", "Name", "Email", "Age", "Is Monitor", "Current Address", "Permanent Address",
+				"Bio");
+		out.println(border);
+		out.printf(rowFormat, String.valueOf(student.getId()), student.getName(), student.getEmail(),
+				String.valueOf(student.getAge()), String.valueOf(student.getIsMonitor()), currentAddress,
+				permanentAddress, bio);
+		out.println(border);
+	}
+
 	private void printStudentsTable(PrintStream out, List<Student> students) {
 		int idWidth = "ID".length();
 		int nameWidth = "Name".length();
@@ -676,7 +785,7 @@ public class StudentCliRunner implements CommandLineRunner {
 			permanentAddressWidth = Math.max(permanentAddressWidth,
 					formatAddress(student.getPermanentAddress()).length());
 			skillsWidth = Math.max(skillsWidth, formatSkills(student.getSkills()).length());
-			departmentWidth = Math.max(departmentWidth, formatDepartment(student.getDepartment()).length());
+			departmentWidth = Math.max(departmentWidth, formatDepartment(null).length());
 			bioWidth = Math.max(bioWidth, formatProfileBio(student.getProfile()).length());
 		}
 
@@ -697,8 +806,7 @@ public class StudentCliRunner implements CommandLineRunner {
 			out.printf(rowFormat, String.valueOf(student.getId()), student.getName(), student.getEmail(),
 					String.valueOf(student.getAge()), String.valueOf(student.getIsMonitor()),
 					formatAddress(student.getCurrentAddress()), formatAddress(student.getPermanentAddress()),
-					formatSkills(student.getSkills()), formatDepartment(student.getDepartment()),
-					formatProfileBio(student.getProfile()));
+					formatSkills(student.getSkills()), formatDepartment(null), formatProfileBio(student.getProfile()));
 		}
 		out.println(border);
 	}
@@ -742,8 +850,8 @@ public class StudentCliRunner implements CommandLineRunner {
 		if (address == null) {
 			return "-";
 		}
-		String state = address.getState();
 		String country = address.getCountry();
+		String state = address.getState();
 		boolean hasState = state != null && !state.isBlank();
 		boolean hasCountry = country != null && !country.isBlank();
 		if (hasState && hasCountry) {
@@ -766,14 +874,14 @@ public class StudentCliRunner implements CommandLineRunner {
 	}
 
 	private String formatDepartment(Department department) {
-		if (department == null) {
-			return "-";
+		if (Objects.nonNull(department)) {
+			String code = department.getCode();
+			if (code != null && !code.isBlank()) {
+				return department.getName() + " (" + code + ")";
+			}
+			return department.getName();
 		}
-		String code = department.getCode();
-		if (code != null && !code.isBlank()) {
-			return department.getName() + " (" + code + ")";
-		}
-		return department.getName();
+		return "-";
 	}
 
 	private void printDepartments(PrintStream out, List<Department> departments) {

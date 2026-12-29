@@ -28,11 +28,11 @@ public class DepartmentRepositoryImpl extends BaseRepository implements IDepartm
 		List<Department> departments = entityManager
 			.createQuery("SELECT d FROM Department d ORDER BY d.id", Department.class)
 			.getResultList();
-		return Optional.ofNullable(departments).filter(list -> !list.isEmpty());
+		return Optional.ofNullable(departments).filter(list -> Objects.nonNull(list) && !list.isEmpty());
 	}
 
 	@Override
-	public Optional<List<Student>> getAllStudentFromDepartment(Long id) {
+	public Optional<List<Student>> findAllStudentsFromDepartment(Long id) {
 		return findById(id).filter(department -> Objects.nonNull(department))
 			.filter(department -> Objects.nonNull(department))
 			.map(department -> department.getStudents());

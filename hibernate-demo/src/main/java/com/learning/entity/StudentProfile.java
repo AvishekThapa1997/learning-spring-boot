@@ -19,7 +19,7 @@ import lombok.ToString;
 @Entity
 @NoArgsConstructor
 @RequiredArgsConstructor
-@ToString
+@ToString(exclude = { "student" })
 public class StudentProfile extends BaseEntity {
 
 	@Id

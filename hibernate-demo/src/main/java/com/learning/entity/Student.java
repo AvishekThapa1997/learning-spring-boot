@@ -62,7 +62,7 @@ public class Student extends BaseEntity {
 	@Embedded
 	private Address currentAddress;
 
-	@ManyToOne
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "department_id")
 	private Department department;
 
@@ -74,7 +74,7 @@ public class Student extends BaseEntity {
 			@AttributeOverride(name = "country", column = @Column(name = "permanent_country")) })
 	private Address permanentAddress;
 
-	@ElementCollection(fetch = FetchType.EAGER)
+	@ElementCollection
 	@CollectionTable(name = "students_skills",
 			joinColumns = { @JoinColumn(name = "student_id", referencedColumnName = "id") })
 	private Set<String> skills;

@@ -1,9 +1,12 @@
 package com.learning.service.student;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
+import com.learning.entity.Department;
 import com.learning.entity.Student;
 import com.learning.entity.StudentProfile;
 import com.learning.exception.StudentNotFoundException;
@@ -38,6 +41,18 @@ public class StudentServiceImpl implements IStudentService {
 	@Transactional
 	public Student findById(Long id) {
 		return studentRepository.findById(id).orElseThrow(() -> new StudentNotFoundException(id));
+	}
+
+	@Override
+	@Transactional
+	public Optional<Department> findDepartmentByStudentId(Long studentId) {
+		return studentRepository.findDepartmentByStudentId(studentId);
+	}
+
+	@Override
+	@Transactional
+	public Set<String> findSkillsByStudentId(Long studentId) {
+		return studentRepository.findSkillsByStudentId(studentId);
 	}
 
 	/**
@@ -82,6 +97,12 @@ public class StudentServiceImpl implements IStudentService {
 	public void save(Student student, StudentProfile profile) {
 		student.addProfile(profile);
 		studentRepository.save(student);
+	}
+
+	@Override
+	@Transactional
+	public List<Student> findAll() {
+		return studentRepository.findAll().orElse(List.of());
 	}
 
 }

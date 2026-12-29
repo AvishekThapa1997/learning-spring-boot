@@ -1,16 +1,20 @@
 package com.learning.repository.student;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
 import com.learning.entity.Address;
 import com.learning.entity.Department;
 import com.learning.entity.Student;
+import com.learning.entity.StudentProfile;
 import com.learning.repository.common.BaseRepository;
 
 @Repository
@@ -24,6 +28,25 @@ public class StudentRepositoryImpl extends BaseRepository implements IStudentRep
 	@Override
 	public Optional<Student> findById(Long id) {
 		return Optional.ofNullable(entityManager.find(Student.class, id));
+	}
+
+	@Override
+	public Optional<Department> findDepartmentByStudentId(Long studentId) {
+		return entityManager
+			.createQuery("SELECT d FROM Student s JOIN s.department d WHERE s.id = :studentId", Department.class)
+			.setParameter("studentId", studentId)
+			.getResultList()
+			.stream()
+			.findFirst();
+	}
+
+	@Override
+	public Set<String> findSkillsByStudentId(Long studentId) {
+		List<String> skills = entityManager
+			.createQuery("SELECT sk FROM Student s JOIN s.skills sk WHERE s.id = :studentId", String.class)
+			.setParameter("studentId", studentId)
+			.getResultList();
+		return new LinkedHashSet<>(skills);
 	}
 
 	@Override
@@ -66,6 +89,10 @@ public class StudentRepositoryImpl extends BaseRepository implements IStudentRep
 			if (Objects.nonNull(department)) {
 				existingStudent.setDepartment(department);
 			}
+			StudentProfile studentProfile = incomingStudent.getProfile();
+			if (Objects.nonNull(studentProfile)) {
+				existingStudent.addProfile(studentProfile);
+			}
 		});
 	}
 
@@ -85,6 +112,14 @@ public class StudentRepositoryImpl extends BaseRepository implements IStudentRep
 		if (StringUtils.hasText(state)) {
 			existing.setCountry(state);
 		}
+	}
+
+	@Override
+	@EntityGraph(attributePaths = { "department" })
+	public Optional<List<Student>> findAll() {
+		List<Student> departments = entityManager.createQuery("SELECT s FROM Student d ORDER BY s.id", Student.class)
+			.getResultList();
+		return Optional.ofNullable(departments).filter(list -> Objects.nonNull(list) && !list.isEmpty());
 	}
 
 }

@@ -43,8 +43,8 @@ public class DepartmentServiceImpl implements IDepartmentService {
 	@Override
 	@Transactional
 	public List<Student> getAllStudentFromDepartment(Long id) {
-		var result = departmentRepository.getAllStudentFromDepartment(id);
-		return result.filter(students -> !students.isEmpty()).orElse(List.of());
+		var result = departmentRepository.findAllStudentsFromDepartment(id);
+		return result.orElse(List.of());
 	}
 
 	@Override

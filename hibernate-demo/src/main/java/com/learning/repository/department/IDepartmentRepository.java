@@ -15,6 +15,6 @@ public interface IDepartmentRepository extends IBaseRepository {
 
 	Optional<List<Department>> findAll();
 
-	Optional<List<Student>> getAllStudentFromDepartment(Long id);
+	Optional<List<Student>> findAllStudentsFromDepartment(Long id);
 
 }
