@@ -34,7 +34,7 @@ public class StudentRepositoryImpl extends BaseRepository<Student, Long> impleme
 	}
 
 	@Override
-	public Optional<List<Student>> findAll() {
+	public List<Student> findAll() {
 		return findAll(Student.class);
 	}
 

@@ -11,6 +11,6 @@ public interface IBaseRepository<E, U> {
 
 	Optional<E> findById(U id, Class<E> entityClass);
 
-	Optional<List<E>> findAll(Class<E> entityClass);
+	List<E> findAll(Class<E> entityClass);
 
 }

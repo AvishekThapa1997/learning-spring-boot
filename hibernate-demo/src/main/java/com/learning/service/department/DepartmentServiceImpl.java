@@ -37,7 +37,7 @@ public class DepartmentServiceImpl implements IDepartmentService {
 	@Override
 	@Transactional
 	public List<Department> findAll() {
-		return departmentRepository.findAll().orElse(List.of());
+		return departmentRepository.findAll();
 	}
 
 	@Override

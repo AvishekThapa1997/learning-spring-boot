@@ -11,7 +11,7 @@ public interface ICrudRepository<E, U> {
 
 	Optional<E> findById(U id);
 
-	Optional<List<E>> findAll();
+	List<E> findAll();
 
 	void flush();
 

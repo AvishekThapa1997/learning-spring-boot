@@ -27,7 +27,7 @@ public class DepartmentRepositoryImpl extends BaseRepository<Department, Long> i
 	}
 
 	@Override
-	public Optional<List<Department>> findAll() {
+	public List<Department> findAll() {
 		return findAll(Department.class);
 	}
 

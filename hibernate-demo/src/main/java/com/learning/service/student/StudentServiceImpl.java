@@ -55,7 +55,7 @@ public class StudentServiceImpl implements IStudentService {
 	@Override
 	@Transactional
 	public Set<String> findSkillsByStudentId(Long studentId) {
-		return jpaiStudentRepository.findSkillsByStudentId(studentId).orElse(Set.of());
+		return jpaiStudentRepository.findSkillsByStudentId(studentId);
 	}
 
 	/**
@@ -163,7 +163,7 @@ public class StudentServiceImpl implements IStudentService {
 
 	@Override
 	public List<Student> findAllByDepartmentId(Long id) {
-		return jpaiStudentRepository.findAllByDepartmentId(id).orElse(List.of());
+		return jpaiStudentRepository.findAllByDepartmentId(id);
 	}
 
 }
