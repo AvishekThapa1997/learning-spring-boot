@@ -13,10 +13,8 @@ public interface IDepartmentService {
 
 	Department findById(Long id);
 
+	Department findByStudentId(Long studentId);
+
 	List<Department> findAll();
-
-	List<Student> getAllStudentFromDepartment(Long id);
-
-	void update(Long id);
 
 }

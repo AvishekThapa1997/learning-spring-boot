@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -21,6 +20,8 @@ import com.learning.entity.StudentProfile;
 import com.learning.exception.StudentNotFoundException;
 import com.learning.service.department.IDepartmentService;
 import com.learning.service.student.IStudentService;
+
+import jakarta.persistence.EntityNotFoundException;
 
 @Component
 public class StudentCliRunner implements CommandLineRunner {
@@ -59,14 +60,13 @@ public class StudentCliRunner implements CommandLineRunner {
 				case "6" -> handleAssignDepartment(scanner, out);
 				case "7" -> handleUpdateProfile(scanner, out);
 				case "8" -> handleFindStudentsByDepartment(scanner, out);
-				case "9" -> handleUpdateDepartment(scanner, out);
-				case "10" -> handleFindAllStudents(out);
-				case "11" -> handleFindAllStudentsByDepartment(scanner, out);
-				case "12" -> {
+				case "9" -> handleFindAllStudents(scanner, out);
+				case "10" -> handleFindAllStudentsByDepartment(scanner, out);
+				case "11" -> {
 					out.println("Exiting...");
 					running = false;
 				}
-				default -> out.println("Invalid option. Please choose 1-12.");
+				default -> out.println("Invalid option. Please choose 1-11.");
 			}
 		}
 	}
@@ -82,10 +82,9 @@ public class StudentCliRunner implements CommandLineRunner {
 		out.println("6. Assign department to student");
 		out.println("7. Add/update student profile");
 		out.println("8. List students by department ID");
-		out.println("9. Update department");
-		out.println("10. Show all students");
-		out.println("11. List students by department (select from list)");
-		out.println("12. Exit");
+		out.println("9. Show all students");
+		out.println("10. List students by department (select from list)");
+		out.println("11. Exit");
 		out.print("Select an option: ");
 	}
 
@@ -135,32 +134,65 @@ public class StudentCliRunner implements CommandLineRunner {
 		}
 	}
 
-	private void handleFindAllStudents(PrintStream out) {
-		try {
-			List<Student> students = studentService.findAll();
-			if (students.isEmpty()) {
-				out.println("No students found.");
+	private void handleFindAllStudents(Scanner scanner, PrintStream out) {
+		final int pageSize = 5;
+		int page = 0;
+
+		while (true) {
+			List<Student> students;
+			try {
+				students = studentService.findAll(page);
+			}
+			catch (RuntimeException e) {
+				out.println("Error fetching students: " + e.getMessage());
 				return;
 			}
+
+			if (students.isEmpty()) {
+				if (page == 0) {
+					out.println("No students found.");
+					return;
+				}
+				out.println("No more students.");
+				page--;
+				continue;
+			}
+
 			printStudentsTable(out, students);
-		}
-		catch (RuntimeException e) {
-			out.println("Error fetching students: " + e.getMessage());
-		}
-	}
+			out.println("Page " + (page + 1));
 
-	private void handleUpdateDepartment(Scanner scanner, PrintStream out) {
-		Long departmentId = promptPositiveLong(scanner, out, "Enter department ID to update: ");
-		if (departmentId == null) {
-			return;
-		}
+			boolean hasPrevious = page > 0;
+			boolean hasNext = students.size() == pageSize;
+			if (!hasPrevious && !hasNext) {
+				return;
+			}
 
-		try {
-			departmentService.update(departmentId);
-			out.println("Department updated with ID: " + departmentId);
-		}
-		catch (RuntimeException e) {
-			out.println("Error updating department: " + e.getMessage());
+			List<String> options = new ArrayList<>();
+			if (hasPrevious) {
+				options.add("[p] Previous");
+			}
+			if (hasNext) {
+				options.add("[n] Next");
+			}
+			options.add("[q/Enter] Back");
+			String prompt = String.join(" | ", options) + ": ";
+
+			while (true) {
+				out.print(prompt);
+				String nav = readLine(scanner);
+				if (nav == null || nav.isBlank() || nav.equalsIgnoreCase("q")) {
+					return;
+				}
+				if (nav.equalsIgnoreCase("n") && hasNext) {
+					page++;
+					break;
+				}
+				if (nav.equalsIgnoreCase("p") && hasPrevious) {
+					page--;
+					break;
+				}
+				out.println("Invalid option.");
+			}
 		}
 	}
 
@@ -171,7 +203,7 @@ public class StudentCliRunner implements CommandLineRunner {
 		}
 
 		try {
-			List<Student> students = departmentService.getAllStudentFromDepartment(departmentId);
+			List<Student> students = studentService.findAllByDepartmentId(departmentId);
 			if (students.isEmpty()) {
 				out.println("No students found for department ID: " + departmentId);
 				return;
@@ -205,7 +237,6 @@ public class StudentCliRunner implements CommandLineRunner {
 		StudentProfile existingProfile = existingStudent.getProfile();
 		boolean isUpdate = existingProfile != null;
 		if (Objects.nonNull(existingProfile)) {
-			out.println("Current bio: " + existingProfile.getBio());
 		}
 
 		String bio = promptNonBlank(scanner, out, "Enter bio: ");
@@ -529,17 +560,15 @@ public class StudentCliRunner implements CommandLineRunner {
 
 	private void printStudentDepartment(PrintStream out, Long studentId) {
 		try {
-			Optional<Department> optionalDepartment = Optional.empty();
-			if (optionalDepartment.isEmpty()) {
-				out.println("Department: None");
-				return;
-			}
-			Department department = optionalDepartment.get();
+			Department department = departmentService.findByStudentId(studentId);
 			out.println("Department:");
 			out.println("  ID: " + department.getId());
 			out.println("  Name: " + department.getName());
 			out.println("  Code: "
 					+ (department.getCode() != null && !department.getCode().isBlank() ? department.getCode() : "-"));
+		}
+		catch (EntityNotFoundException e) {
+			out.println("Department: None");
 		}
 		catch (RuntimeException e) {
 			out.println("Error loading department: " + e.getMessage());
@@ -833,7 +862,7 @@ public class StudentCliRunner implements CommandLineRunner {
 			permanentAddressWidth = Math.max(permanentAddressWidth,
 					formatAddress(student.getPermanentAddress()).length());
 			skillsWidth = Math.max(skillsWidth, formatSkills(student.getSkills()).length());
-			departmentWidth = Math.max(departmentWidth, formatDepartment(null).length());
+			departmentWidth = Math.max(departmentWidth, formatDepartment(student.getDepartment()).length());
 			bioWidth = Math.max(bioWidth, formatProfileBio(student.getProfile()).length());
 		}
 
@@ -854,7 +883,8 @@ public class StudentCliRunner implements CommandLineRunner {
 			out.printf(rowFormat, String.valueOf(student.getId()), student.getName(), student.getEmail(),
 					String.valueOf(student.getAge()), String.valueOf(student.getIsMonitor()),
 					formatAddress(student.getCurrentAddress()), formatAddress(student.getPermanentAddress()),
-					formatSkills(student.getSkills()), formatDepartment(null), formatProfileBio(student.getProfile()));
+					formatSkills(student.getSkills()), formatDepartment(student.getDepartment()),
+					formatProfileBio(student.getProfile()));
 		}
 		out.println(border);
 	}

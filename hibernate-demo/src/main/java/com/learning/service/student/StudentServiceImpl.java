@@ -5,6 +5,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -65,7 +70,8 @@ public class StudentServiceImpl implements IStudentService {
 	@Override
 	@Transactional
 	public void remove(Long id) {
-		jpaiStudentRepository.deleteById(id);
+		Student student = jpaiStudentRepository.findById(id).orElseThrow(() -> new StudentNotFoundException(id));
+		jpaiStudentRepository.delete(student);
 	}
 
 	/**
@@ -157,13 +163,23 @@ public class StudentServiceImpl implements IStudentService {
 			existing.setCountry(country);
 		}
 		if (StringUtils.hasText(state)) {
-			existing.setCountry(state);
+			existing.setState(state);
 		}
 	}
 
 	@Override
+	@Transactional
 	public List<Student> findAllByDepartmentId(Long id) {
-		return jpaiStudentRepository.findAllByDepartmentId(id);
+		return jpaiStudentRepository.findAllByDepartmentIdOrderById(id);
+	}
+
+	@Override
+	@Transactional
+	public List<Student> findAll(Integer page) {
+		Pageable pageable = PageRequest.of(page, 5);
+		// Page<Student> studentPage = jpaiStudentRepository.findAllByOrderById(pageable);
+		Slice<Student> studentSlice = jpaiStudentRepository.findAllByOrderById(pageable);
+		return studentSlice.getContent();
 	}
 
 }

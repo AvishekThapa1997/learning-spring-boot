@@ -16,12 +16,14 @@ import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @RequiredArgsConstructor
 @Entity
+@ToString(exclude = { "students" })
 @Table(name = "departments")
 public class Department extends BaseEntity {
 

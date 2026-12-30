@@ -24,6 +24,10 @@ public interface IStudentService {
 
 	List<Student> findAll();
 
+	default List<Student> findAll(Integer page) {
+		return null;
+	}
+
 	List<Student> findAllByDepartmentId(Long id);
 
 }
