@@ -29,6 +29,7 @@
 		<module>springcore</module>
 		<module>hibernate-demo</module>
 		<module>aop</module>
+		<module>ecommerce-jpa</module>
 	</modules>
 
 	<properties>
