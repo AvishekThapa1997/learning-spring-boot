@@ -30,6 +30,7 @@
 		<module>hibernate-demo</module>
 		<module>aop</module>
 		<module>ecommerce-jpa</module>
+		<module>bank-transactions</module>
 	</modules>
 
 	<properties>
