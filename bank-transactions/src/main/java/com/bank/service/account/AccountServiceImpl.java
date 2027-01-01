@@ -1,7 +1,6 @@
 package com.bank.service.account;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;

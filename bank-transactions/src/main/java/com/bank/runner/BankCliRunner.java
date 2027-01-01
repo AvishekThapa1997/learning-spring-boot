@@ -1,21 +1,23 @@
 package com.bank.runner;
 
-import com.bank.dto.TransactionRecordDto;
-import com.bank.entity.Account;
-import com.bank.entity.User;
-import com.bank.service.account.IAccountService;
-import com.bank.service.bank.IBankService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.data.domain.Slice;
-import org.springframework.stereotype.Component;
-
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.data.domain.Slice;
+import org.springframework.stereotype.Component;
+
+import com.bank.dto.TransactionRecordDto;
+import com.bank.entity.Account;
+import com.bank.entity.User;
+import com.bank.service.account.IAccountService;
+import com.bank.service.bank.IBankService;
+
+import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
@@ -149,62 +151,63 @@ public class BankCliRunner implements CommandLineRunner {
 		int pageNumber = 0;
 
 		while (true) {
-			Slice<TransactionRecordDto> transactionDtoSlice;
+			;
 			try {
-				transactionDtoSlice = bankService.findTransactionRecordsByUserId(userId, pageNumber);
+				Slice<TransactionRecordDto> transactionDtoSlice = bankService.findTransactionRecordsByUserId(userId,
+						pageNumber);
+				List<TransactionRecordDto> records = transactionDtoSlice.getContent();
+				if (records.isEmpty()) {
+					if (pageNumber == 0) {
+						out.println("No transaction records found for user ID " + userId + ".");
+						return;
+					}
+					out.println("No more records.");
+					pageNumber--;
+					continue;
+				}
+
+				printTransactionRecordsTable(out, records);
+				out.printf("Page %d (showing %d rows)%n", transactionDtoSlice.getNumber() + 1,
+						transactionDtoSlice.getNumberOfElements());
+
+				boolean hasPrevious = transactionDtoSlice.hasPrevious();
+				boolean hasNext = transactionDtoSlice.hasNext();
+
+				List<String> options = new ArrayList<>();
+				if (hasPrevious) {
+					options.add("[p] Previous");
+				}
+				if (hasNext) {
+					options.add("[n] Next");
+				}
+				options.add("[q/Enter] Back");
+				String prompt = String.join(" | ", options) + ": ";
+
+				while (true) {
+					out.print(prompt);
+					if (!scanner.hasNextLine()) {
+						return;
+					}
+					String nav = scanner.nextLine().trim();
+					if (nav.isBlank() || nav.equalsIgnoreCase("q")) {
+						return;
+					}
+					if (nav.equalsIgnoreCase("n") && hasNext) {
+						pageNumber++;
+						break;
+					}
+					if (nav.equalsIgnoreCase("p") && hasPrevious) {
+						pageNumber--;
+						break;
+					}
+					out.println("Invalid option.");
+				}
 			}
 			catch (RuntimeException e) {
 				out.println("Error fetching transaction records: " + e.getMessage());
 				return;
 			}
 
-			List<TransactionRecordDto> records = transactionDtoSlice == null ? List.of() : transactionDtoSlice.getContent();
-			if (records.isEmpty()) {
-				if (pageNumber == 0) {
-					out.println("No transaction records found for user ID " + userId + ".");
-					return;
-				}
-				out.println("No more records.");
-				pageNumber--;
-				continue;
-			}
-
-			printTransactionRecordsTable(out, records);
-			out.printf("Page %d (showing %d rows)%n", transactionDtoSlice.getNumber() + 1,
-					transactionDtoSlice.getNumberOfElements());
-
-			boolean hasPrevious = transactionDtoSlice.hasPrevious();
-			boolean hasNext = transactionDtoSlice.hasNext();
-
-			List<String> options = new ArrayList<>();
-			if (hasPrevious) {
-				options.add("[p] Previous");
-			}
-			if (hasNext) {
-				options.add("[n] Next");
-			}
-			options.add("[q/Enter] Back");
-			String prompt = String.join(" | ", options) + ": ";
-
-			while (true) {
-				out.print(prompt);
-				if (!scanner.hasNextLine()) {
-					return;
-				}
-				String nav = scanner.nextLine().trim();
-				if (nav.isBlank() || nav.equalsIgnoreCase("q")) {
-					return;
-				}
-				if (nav.equalsIgnoreCase("n") && hasNext) {
-					pageNumber++;
-					break;
-				}
-				if (nav.equalsIgnoreCase("p") && hasPrevious) {
-					pageNumber--;
-					break;
-				}
-				out.println("Invalid option.");
-			}
 		}
 	}
 
