@@ -32,6 +32,7 @@
 		<module>bank-transactions</module>
 		<module>spring-authentication</module>
 		<module>web</module>
+		<module>db</module>
 	</modules>
 
 	<properties>
