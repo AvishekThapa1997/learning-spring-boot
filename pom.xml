@@ -34,6 +34,7 @@
 		<module>web</module>
 		<module>db</module>
 		<module>spring-application-properties</module>
+		<module>basic-crud</module>
 	</modules>
 
 	<properties>
