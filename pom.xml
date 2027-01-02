@@ -28,9 +28,10 @@
 	<modules>
 		<module>springcore</module>
 		<module>hibernate-demo</module>
-		<module>aop</module>
 		<module>ecommerce-jpa</module>
 		<module>bank-transactions</module>
+		<module>spring-authentication</module>
+		<module>web</module>
 	</modules>
 
 	<properties>
