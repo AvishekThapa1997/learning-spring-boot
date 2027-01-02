@@ -45,7 +45,7 @@ public class StudentController {
 
 	}
 
-	@DeleteMapping("/delete/{id}")
+	@DeleteMapping("/{id}")
 	public ResponseEntity<Void> deleteStudent(@PathVariable Long id) {
 		studentService.deleteStudent(id);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
