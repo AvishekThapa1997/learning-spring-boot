@@ -33,6 +33,7 @@
 		<module>spring-authentication</module>
 		<module>web</module>
 		<module>db</module>
+		<module>spring-application-properties</module>
 	</modules>
 
 	<properties>
@@ -60,25 +61,6 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-
-		<!-- Uncomment below ONLY if you want every module to include web/JPA/DB.
-		     Note: adding spring-boot-starter-data-jpa here will make modules without
-		     a configured DataSource fail to start unless auto-configuration is excluded. -->
-		<!--
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-webmvc</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-jpa</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.postgresql</groupId>
-			<artifactId>postgresql</artifactId>
-			<scope>runtime</scope>
-		</dependency>
-		-->
 	</dependencies>
 
 	<build>

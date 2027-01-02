@@ -1,0 +1,9 @@
+{"properties": [{
+  "name": "payment-property.retry-count",
+  "type": "java.lang.String",
+  "description": "A description for 'payment-property.retry-count'"
+},{
+  "name": "payment-property.gateway",
+  "type": "java.lang.String",
+  "description": "A description for 'payment-property.gateway'"
+}]}
